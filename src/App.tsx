@@ -436,7 +436,10 @@ function AppShell() {
   const doLogout = async () => {
     try { await logout().unwrap(); } catch { /* yenə də giriş ekranına yönləndir */ }
     setMenuOpen(false);
+    dispatch(setRole('user'));
     navigate('/login', { replace: true });
+    // Keş yəni qalarsa AuthPage köhnə /auth/me cavabı ilə geri /app-ə yönlənir.
+    dispatch(cyberGuardApi.util.resetApiState());
   };
 
   const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/checklist') ? 'Təhlükəsizlik siyahısı' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/settings') ? 'Təhlükəsizlik' : 'İcmal';
@@ -453,7 +456,7 @@ function AppShell() {
         <NavLink to="/app/settings" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="lock" /></span><span className="nav-label">Təhlükəsizlik</span></NavLink>
       </nav>
       <div className="sidebar-spacer" />
-      <div className="sidebar-footer"><button className="account-card" id="logoutButton" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><span className="avatar">{me?.initials ?? 'VC'}</span><span className="account-copy"><strong>{me?.name ?? 'İstifadəçi'}</strong><small>{role === 'admin' ? 'SOC ANALYST' : 'İSTİFADƏÇİ'}</small></span><span className="switch-role"><Icon name="logout" /></span></button></div>
+      <div className="sidebar-footer"><div className="account-card info"><span className="avatar">{me?.initials ?? 'VC'}</span><span className="account-copy"><strong>{me?.name ?? 'İstifadəçi'}</strong><small>{role === 'admin' ? 'SOC ANALYST' : 'İSTİFADƏÇİ'}</small></span></div></div>
     </aside>
     <main className="main-area"><div className="mobile-bar"><button className="icon-button mobile-menu" id="mobileMenu" type="button" aria-label="Menyunu aç" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button><Link className="mobile-brand" to="/app"><span className="mini-shield">VC</span><strong>VulnCENTER</strong></Link><button className="icon-button" id="mobileLogout" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><Icon name="logout" /></button></div>
       <header className="topbar"><div className="breadcrumbs"><span className="crumb-muted">VULNCENTER</span><span className="crumb-divider">/</span><span>{section}</span></div><div className="topbar-actions"><span className="topbar-divider" /><button className="role-pill" id="topLogout" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><span className="role-avatar">{me?.initials ?? 'VC'}</span><span>{role === 'admin' ? 'Admin görünüşü' : 'İstifadəçi görünüşü'}</span><span className="chevron"><Icon name="logout" /></span></button></div></header>

@@ -60,6 +60,8 @@ svg { display: block; }
 .sidebar-footer { padding-top: 12px; border-top: 1px solid var(--border); }
 .account-card { display: flex; align-items: center; width: 100%; gap: 10px; padding: 10px 7px; border: 0; border-radius: 9px; background: transparent; text-align: left; cursor: pointer; }
 .account-card:hover { background: rgba(255,255,255,.04); }
+.account-card.info { cursor: default; }
+.account-card.info:hover { background: transparent; }
 .avatar, .role-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(87,203,212,.2); border-radius: 10px; color: #9ce6e4; background: linear-gradient(135deg, #163c46, #102633); font-size: 15px; font-weight: 700; }
 .account-copy { display: grid; min-width: 0; gap: 3px; }
 .account-copy strong { overflow: hidden; color: #d5e3e6; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

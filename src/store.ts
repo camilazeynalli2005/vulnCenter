@@ -64,7 +64,6 @@ export const cyberGuardApi = createApi({
     }),
     logout: builder.mutation<{ ok: boolean }, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
-      invalidatesTags: ['HubData', 'Me'],
     }),
     verifyEmail: builder.query<{ ok: boolean }, string>({
       query: token => `/auth/verify?token=${encodeURIComponent(token)}`,
