@@ -64,7 +64,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         {mode === 'login' ? 'Hesabınız yoxdur? ' : 'Artıq hesabınız var? '}
         <Link to={mode === 'login' ? '/register' : '/login'}>{mode === 'login' ? 'Qeydiyyatdan keçin' : 'Giriş edin'}</Link>
       </p>
-      <div className="auth-note">Şifrəniz güvenli şəkildə (scrypt) saklanır. Demo məlumatı yoxdur — bütün yazılar gerçek veritabanındadır.</div>
+      <div className="auth-note">Şifrəniz güvenli şəkildə (scrypt) saklanır. Bütün yazılar gerçek veritabanında tutulur.</div>
     </div>
   </div>;
 }

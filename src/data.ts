@@ -32,7 +32,7 @@ export interface SafeUser {
   active: boolean;
 }
 
-export interface DemoData {
+export interface HubData {
   reports: Report[];
   priority: string[];
   checks: Record<string, boolean>;
@@ -54,11 +54,11 @@ export const checklistGroups = [
   { id: 'data', title: 'Məlumat və paylaşım', subtitle: 'Məxfi məlumatın ifşasını azaldın', icon: 'shield', items: ['Açar və parolları açıq mətnlə paylaşmayın', 'Paylaşım icazələrini iş bitdikdən sonra daraldın', 'Həssas məlumatı ekran görüntüsünə əlavə etməyin', 'Yedəkləmə və bərpa qaydasını mütəmadi yoxlayın'] },
 ] as const;
 
-export function emptyDemoData(): DemoData {
+export function emptyHubData(): HubData {
   return { reports: [], priority: [], checks: {}, users: [] };
 }
 
 // Backend zəiflikləri rola görə artıq süzür; frontend yalnızca gələn siyahını göstərir.
-export function scopeReports(data: DemoData, _role?: UserRole): Report[] {
+export function scopeReports(data: HubData): Report[] {
   return data.reports;
 }

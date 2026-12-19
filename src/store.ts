@@ -1,6 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { ActivityStats, DemoData, Report, ReportStatus, SafeUser, TeamUser, UserRole } from './data';
+import type { ActivityStats, HubData, Report, ReportStatus, SafeUser, TeamUser, UserRole } from './data';
 
 interface LoginInput {
   email: string;
@@ -34,11 +34,11 @@ const baseQueryWithReauth = async (
 export const cyberGuardApi = createApi({
   reducerPath: 'cyberGuardApi',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['DemoData', 'Me'],
+  tagTypes: ['HubData', 'Me'],
   endpoints: builder => ({
-    getDemoData: builder.query<DemoData & { me: SafeUser }, void>({
+    getHubData: builder.query<HubData & { me: SafeUser }, void>({
       query: () => '/bootstrap',
-      providesTags: ['DemoData'],
+      providesTags: ['HubData'],
     }),
     getMe: builder.query<{ user: SafeUser }, void>({
       query: () => '/auth/me',
@@ -46,39 +46,39 @@ export const cyberGuardApi = createApi({
     }),
     getActivity: builder.query<ActivityStats, void>({
       query: () => '/stats/activity',
-      providesTags: ['DemoData'],
+      providesTags: ['HubData'],
     }),
     login: builder.mutation<{ user: SafeUser }, LoginInput>({
       query: body => ({ url: '/auth/login', method: 'POST', body }),
-      invalidatesTags: ['DemoData', 'Me'],
+      invalidatesTags: ['HubData', 'Me'],
     }),
     register: builder.mutation<{ user: SafeUser }, RegisterInput>({
       query: body => ({ url: '/auth/register', method: 'POST', body }),
-      invalidatesTags: ['DemoData', 'Me'],
+      invalidatesTags: ['HubData', 'Me'],
     }),
     logout: builder.mutation<{ ok: boolean }, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
-      invalidatesTags: ['DemoData', 'Me'],
+      invalidatesTags: ['HubData', 'Me'],
     }),
     createReport: builder.mutation<{ report: Report }, NewReport>({
       query: body => ({ url: '/reports', method: 'POST', body }),
-      invalidatesTags: ['DemoData'],
+      invalidatesTags: ['HubData'],
     }),
     updateStatus: builder.mutation<{ report: Report }, { id: string; status: ReportStatus }>({
       query: ({ id, status }) => ({ url: `/reports/${encodeURIComponent(id)}/status`, method: 'PATCH', body: { status } }),
-      invalidatesTags: ['DemoData'],
+      invalidatesTags: ['HubData'],
     }),
     togglePriority: builder.mutation<{ priority: string[] }, string>({
       query: id => ({ url: `/reports/${encodeURIComponent(id)}/priority`, method: 'POST' }),
-      invalidatesTags: ['DemoData'],
+      invalidatesTags: ['HubData'],
     }),
     setCheck: builder.mutation<{ ok: boolean }, { key: string; checked: boolean }>({
       query: ({ key, checked }) => ({ url: `/checks/${encodeURIComponent(key)}`, method: 'PUT', body: { checked } }),
-      invalidatesTags: ['DemoData'],
+      invalidatesTags: ['HubData'],
     }),
     toggleUser: builder.mutation<{ user: TeamUser }, string>({
       query: id => ({ url: `/users/${encodeURIComponent(id)}/active`, method: 'PATCH' }),
-      invalidatesTags: ['DemoData'],
+      invalidatesTags: ['HubData'],
     }),
   }),
 });
@@ -107,7 +107,7 @@ export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
 
 export const {
-  useGetDemoDataQuery,
+  useGetHubDataQuery,
   useGetMeQuery,
   useGetActivityQuery,
   useLoginMutation,

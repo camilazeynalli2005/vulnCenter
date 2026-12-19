@@ -2,9 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AuthPage from './AuthPage';
-import { checklistGroups, emptyDemoData, scopeReports, type Report, type ReportStatus, type Severity } from './data';
+import { checklistGroups, emptyHubData, scopeReports, type Report, type ReportStatus, type Severity } from './data';
 import { useAppDispatch, useAppSelector } from './hooks';
-import { cyberGuardApi, setRole, useCreateReportMutation, useGetActivityQuery, useGetDemoDataQuery, useGetMeQuery, useLogoutMutation, useSetCheckMutation, useTogglePriorityMutation, useToggleUserMutation, useUpdateStatusMutation } from './store';
+import { cyberGuardApi, setRole, useCreateReportMutation, useGetActivityQuery, useGetHubDataQuery, useGetMeQuery, useLogoutMutation, useSetCheckMutation, useTogglePriorityMutation, useToggleUserMutation, useUpdateStatusMutation } from './store';
 
 type IconName = 'grid' | 'file' | 'check' | 'users' | 'switch' | 'menu' | 'bell' | 'chevron' | 'plus' | 'arrow' | 'shield' | 'alert' | 'activity' | 'search' | 'star' | 'lock' | 'send' | 'close' | 'mail' | 'terminal' | 'checkCircle' | 'logout';
 const iconMarkup: Record<IconName, string> = {
@@ -58,7 +58,7 @@ function UserChip({ initials, owner }: { initials: string; owner: string }) {
 
 function ReportTable({ reports, mini = false, onOpen }: { reports: Report[]; mini?: boolean; onOpen: (report: Report) => void }) {
   const role = useAppSelector(state => state.interface.role);
-  const data = useGetDemoDataQuery().data ?? emptyDemoData();
+  const data = useGetHubDataQuery().data ?? emptyHubData();
   const [updateStatus] = useUpdateStatusMutation();
   const [setPriority] = useTogglePriorityMutation();
   const notify = useNotify();
@@ -133,7 +133,7 @@ function RiskPanel({ reports }: { reports: Report[] }) {
 }
 
 function SecurityMiniChecklist() {
-  const data = useGetDemoDataQuery().data ?? emptyDemoData();
+  const data = useGetHubDataQuery().data ?? emptyHubData();
   const [setCheck] = useSetCheckMutation();
   const allKeys = checklistGroups.flatMap(group => group.items.map((_, index) => `${group.id}-${index}`));
   const done = allKeys.filter(key => data.checks[key]).length;
@@ -143,9 +143,9 @@ function SecurityMiniChecklist() {
 function DashboardPage() {
   const navigate = useNavigate();
   const role = useAppSelector(state => state.interface.role);
-  const { data: queriedData } = useGetDemoDataQuery();
-  const data = queriedData ?? emptyDemoData();
-  const reports = scopeReports(data, role);
+  const { data: queriedData } = useGetHubDataQuery();
+  const data = queriedData ?? emptyHubData();
+  const reports = scopeReports(data);
   const unresolved = reports.filter(report => report.status !== 'Həll edildi');
   const critical = unresolved.filter(report => report.severity === 'Kritik').length;
   const investigating = reports.filter(report => report.status === 'Araşdırılır').length;
@@ -224,8 +224,8 @@ function ReportDetailsModal({ report, onClose }: { report: Report | null; onClos
 
 function ReportsPage() {
   const role = useAppSelector(state => state.interface.role);
-  const { data: queriedData } = useGetDemoDataQuery();
-  const reports = scopeReports(queriedData ?? emptyDemoData(), role);
+  const { data: queriedData } = useGetHubDataQuery();
+  const reports = scopeReports(queriedData ?? emptyHubData());
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('all');
   const [status, setStatus] = useState('all');
@@ -240,14 +240,14 @@ function ReportsPage() {
   return <>
     <PageHeading title={role === 'admin' ? 'Hesabatların idarəsi' : 'Mənim hesabatlarım'} description={role === 'admin' ? 'Bütün zəiflikləri izləyin, risk və statusa görə çeşidləyin.' : 'Göndərdiyiniz hesabatların statusunu və prioritetini izləyin.'} action={action} />
     <section className="panel report-table-panel"><div className="view-toolbar"><div className="toolbar-left"><div><h2 className="panel-title">{role === 'admin' ? 'Bütün hesabatlar' : 'Göndərdiyim hesabatlar'}</h2><span className="result-count">{filtered.length} nəticə</span></div></div><div className="toolbar-right"><label className="search-box"><Icon name="search" /><input type="search" placeholder="Axtar: başlıq, ID, müəllif..." autoComplete="off" value={search} onChange={event => setSearch(event.currentTarget.value)} /></label><select className="filter-select" aria-label="Risk səviyyəsinə görə filtr" value={severity} onChange={event => setSeverity(event.currentTarget.value)}><option value="all">Bütün risklər</option><option>Kritik</option><option>Yüksək</option><option>Orta</option><option>Aşağı</option></select><select className="filter-select" aria-label="Statusa görə filtr" value={status} onChange={event => setStatus(event.currentTarget.value)}><option value="all">Bütün statuslar</option><option>Açıq</option><option>Araşdırılır</option><option>Həll edildi</option></select></div></div><ReportTable reports={filtered} onOpen={setSelected} /></section>
-    <p className="page-description" style={{ margin: '13px 2px 0', fontSize: 9 }}>{role === 'admin' ? 'Status dəyişiklikləri veritabanına yazılır və komandaya canlı görünür.' : 'Statusları SOC analitiki yeniləyir. Tapıntının təfərrüatlarına baxmaq üçün hesabat sətrini açın.'}</p>
+    <p className="page-footnote">{role === 'admin' ? 'Status dəyişiklikləri veritabanına yazılır və komandaya canlı görünür.' : 'Statusları SOC analitiki yeniləyir. Tapıntının təfərrüatlarına baxmaq üçün hesabat sətrini açın.'}</p>
     <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} /><ReportDetailsModal report={selected} onClose={() => setSelected(null)} />
   </>;
 }
 
 function ChecklistPage() {
-  const { data: queriedData } = useGetDemoDataQuery();
-  const data = queriedData ?? emptyDemoData();
+  const { data: queriedData } = useGetHubDataQuery();
+  const data = queriedData ?? emptyHubData();
   const [setCheck] = useSetCheckMutation();
   const keys = checklistGroups.flatMap(group => group.items.map((_, index) => `${group.id}-${index}`));
   const completed = keys.filter(key => data.checks[key]).length;
@@ -259,8 +259,8 @@ function ChecklistPage() {
 }
 
 function UsersPage() {
-  const { data: queriedData } = useGetDemoDataQuery();
-  const data = queriedData ?? emptyDemoData();
+  const { data: queriedData } = useGetHubDataQuery();
+  const data = queriedData ?? emptyHubData();
   const [toggleUser] = useToggleUserMutation();
   const notify = useNotify();
   const active = data.users.filter(user => user.active).length;
@@ -271,7 +271,7 @@ function UsersPage() {
   return <><PageHeading title="İstifadəçilər" description="Komanda üzvlərinin rolunu və hesab aktivliyini nəzərdən keçirin." />
     <div className="users-summary"><span className="users-summary-icon"><Icon name="users" /></span><div><strong>{formatCount(active)} / {formatCount(data.users.length)}</strong><span>aktiv hesab · komanda</span></div></div>
     <section className="panel report-table-panel"><div className="view-toolbar"><div><h2 className="panel-title">Komanda üzvləri</h2><span className="result-count">Qeydiyyatlı istifadəçilər</span></div><span className="environment-pill"><Icon name="lock" />POSTGRES</span></div><div className="table-wrap"><table><thead><tr><th>İstifadəçi</th><th>E-poçt</th><th>Rol</th><th>Göndərdiyi hesabat</th><th>Vəziyyət</th><th>İdarə et</th></tr></thead><tbody>{data.users.map(user => <tr key={user.id}><td><span className="member-name"><i className="member-avatar">{user.name.split(/\s+/).map(part => part[0] ?? '').join('').slice(0, 2).toLocaleUpperCase('az-AZ')}</i>{user.name}</span></td><td className="member-email">{user.email}</td><td className="member-role">{user.role}</td><td>{user.reports ?? 0}</td><td><span className={`status-badge ${user.active ? 'status-resolved' : ''}`}>{user.active ? 'Aktiv' : 'Dayandırılıb'}</span></td><td><button className={`toggle-user ${user.active ? '' : 'inactive'}`} type="button" onClick={() => void toggle(user.id, user.name)}>{user.active ? 'Dayandır' : 'Aktiv et'}</button></td></tr>)}</tbody></table></div></section>
-    <p className="page-description" style={{ margin: '13px 2px 0', fontSize: 9 }}>Bu idarəetmə yalnız nümayiş məqsədlidir; real hesab və icazə sistemi yoxdur.</p>
+    <p className="page-footnote">Rol və icazələr sunucuda doğrulanır; dəyişikliklər veritabanına yazılır.</p>
   </>;
 }
 
@@ -286,10 +286,10 @@ function AppShell() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: queriedData } = useGetDemoDataQuery();
+  const { data: queriedData } = useGetHubDataQuery();
   const { data: meData } = useGetMeQuery();
   const [logout] = useLogoutMutation();
-  const data = queriedData ?? emptyDemoData();
+  const data = queriedData ?? emptyHubData();
   const me = meData?.user;
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
@@ -307,7 +307,7 @@ function AppShell() {
   // Backend-deki dəyişikliklər bu kanal üzərindən arayüzə canlı gəlir.
   useEffect(() => {
     const stream = new EventSource('/api/stream', { withCredentials: true });
-    stream.onmessage = () => dispatch(cyberGuardApi.util.invalidateTags(['DemoData']));
+    stream.onmessage = () => dispatch(cyberGuardApi.util.invalidateTags(['HubData']));
     return () => stream.close();
   }, [dispatch]);
 
@@ -320,7 +320,7 @@ function AppShell() {
   };
 
   const section = location.pathname === '/reports' ? 'Hesabatlar' : location.pathname === '/checklist' ? 'Təhlükəsizlik siyahısı' : location.pathname === '/users' ? 'İstifadəçilər' : 'İcmal';
-  const reportCount = scopeReports(data, role).length;
+  const reportCount = scopeReports(data).length;
   const navLinkClass = ({ isActive }: { isActive: boolean }) => `nav-item${isActive ? ' active' : ''}`;
   return <NotificationContext.Provider value={notify}><div className={`app-shell min-h-screen ${menuOpen ? 'sidebar-open' : ''}`}>
     <aside className="sidebar" aria-label="Əsas naviqasiya"><Link className="brand" to="/" aria-label="CyberGuard Hub ana səhifə"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M20 3.8 34 9v9.7c0 8.3-5.8 14.3-14 18-8.2-3.7-14-9.7-14-18V9l14-5.2Z" stroke="currentColor" strokeWidth="1.8" /><path d="m13.2 19.7 4.4 4.2 9.4-9.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><circle cx="30.5" cy="8.5" r="2.3" fill="#f15a64" /></svg></span><span className="brand-copy"><strong>CyberGuard</strong><small>HUB / SECURITY OPS</small></span></Link>
