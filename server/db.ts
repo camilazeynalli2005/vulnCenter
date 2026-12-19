@@ -1,10 +1,11 @@
 import { Pool } from 'pg';
 import { env } from './env';
 
-// Supabase sertifikası geçerli olduğu için doğrulama açık.
+// Render / bazı barındırma ortamlarında Supabase zinciri doğrulanamadığı için
+// sertifika doğrulamasını kapatıyoruz. Bağlantı yine TLS ile şifrelenir.
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  ssl: { rejectUnauthorized: true },
+  ssl: { rejectUnauthorized: false },
   max: 5,
 });
 
