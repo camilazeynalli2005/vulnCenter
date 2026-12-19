@@ -1,6 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { DemoData, Report, ReportStatus, SafeUser, TeamUser, UserRole } from './data';
+import type { ActivityStats, DemoData, Report, ReportStatus, SafeUser, TeamUser, UserRole } from './data';
 
 interface LoginInput {
   email: string;
@@ -43,6 +43,10 @@ export const cyberGuardApi = createApi({
     getMe: builder.query<{ user: SafeUser }, void>({
       query: () => '/auth/me',
       providesTags: ['Me'],
+    }),
+    getActivity: builder.query<ActivityStats, void>({
+      query: () => '/stats/activity',
+      providesTags: ['DemoData'],
     }),
     login: builder.mutation<{ user: SafeUser }, LoginInput>({
       query: body => ({ url: '/auth/login', method: 'POST', body }),
@@ -105,6 +109,7 @@ export type AppDispatch = typeof store.dispatch;
 export const {
   useGetDemoDataQuery,
   useGetMeQuery,
+  useGetActivityQuery,
   useLoginMutation,
   useRegisterMutation,
   useLogoutMutation,

@@ -40,6 +40,13 @@ export interface DemoData {
   me?: SafeUser;
 }
 
+export interface ActivityStats {
+  days: Array<{ label: string; count: number }>;
+  current: number;
+  previous: number;
+  changePercent: number;
+}
+
 export const checklistGroups = [
   { id: 'account', title: 'Hesab və giriş', subtitle: 'Kimlik doğrulamasını gücləndirin', icon: 'lock', items: ['Hər hesabda unikal və güclü parol istifadə edin', 'Mümkün olan bütün yerlərdə MFA aktivləşdirin', 'İstifadə edilməyən hesab və sessiyaları bağlayın', 'Admin hüquqlarını yalnız ehtiyac olduqda verin'] },
   { id: 'email', title: 'E-poçt və phishing', subtitle: 'Şübhəli mesajları təhlükəsiz yoxlayın', icon: 'mail', items: ['Göndərənin domenini linkə klikləməzdən əvvəl yoxlayın', 'Gözlənilməyən əlavələri açmayın', 'Şübhəli giriş səhifələrində məlumat daxil etməyin', 'Phishing cəhdlərini SOC komandasına bildirin'] },

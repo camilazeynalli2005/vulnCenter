@@ -1,0 +1,49 @@
+import { Router } from 'express';
+import { pool } from '../db';
+import { asyncHandler } from '../http';
+
+export const statsRoutes = Router();
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+statsRoutes.get(
+  '/activity',
+  asyncHandler(async (_req, res) => {
+    const { rows } = await pool.query(
+      `select date_trunc('day', created_at)::date as day, count(*)::int as count
+       from reports
+       where created_at >= (current_date - interval '13 days')
+       group by 1`,
+    );
+
+    const byDay = new Map<string, number>();
+    for (const row of rows) byDay.set(String(row.day).slice(0, 10), row.count);
+
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date();
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - (6 - index));
+      return {
+        label: date.toLocaleDateString('az-AZ', { day: 'numeric', month: 'short' }),
+        count: byDay.get(dateKey(date)) ?? 0,
+      };
+    });
+
+    let previous = 0;
+    for (let offset = 7; offset < 14; offset += 1) {
+      const date = new Date();
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - offset);
+      previous += byDay.get(dateKey(date)) ?? 0;
+    }
+
+    const current = days.reduce((total, day) => total + day.count, 0);
+    const changePercent = previous > 0
+      ? Math.round(((current - previous) / previous) * 100)
+      : current > 0 ? 100 : 0;
+
+    res.json({ days, current, previous, changePercent });
+  }),
+);

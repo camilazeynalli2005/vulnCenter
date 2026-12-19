@@ -4,7 +4,7 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigat
 import AuthPage from './AuthPage';
 import { checklistGroups, emptyDemoData, scopeReports, type Report, type ReportStatus, type Severity } from './data';
 import { useAppDispatch, useAppSelector } from './hooks';
-import { cyberGuardApi, setRole, useCreateReportMutation, useGetDemoDataQuery, useGetMeQuery, useLogoutMutation, useSetCheckMutation, useTogglePriorityMutation, useToggleUserMutation, useUpdateStatusMutation } from './store';
+import { cyberGuardApi, setRole, useCreateReportMutation, useGetActivityQuery, useGetDemoDataQuery, useGetMeQuery, useLogoutMutation, useSetCheckMutation, useTogglePriorityMutation, useToggleUserMutation, useUpdateStatusMutation } from './store';
 
 type IconName = 'grid' | 'file' | 'check' | 'users' | 'switch' | 'menu' | 'bell' | 'chevron' | 'plus' | 'arrow' | 'shield' | 'alert' | 'activity' | 'search' | 'star' | 'lock' | 'send' | 'close' | 'mail' | 'terminal' | 'checkCircle' | 'logout';
 const iconMarkup: Record<IconName, string> = {
@@ -86,14 +86,37 @@ function ReportTable({ reports, mini = false, onOpen }: { reports: Report[]; min
       <td>{role === 'admin' ? <select className={`status-select status-${statusClass[report.status]}`} aria-label={`${report.id} statusı`} value={report.status} onChange={event => void changeStatus(report, event)}><option>Açıq</option><option>Araşdırılır</option><option>Həll edildi</option></select> : <span className={`status-badge status-${statusClass[report.status]}`}>{report.status}</span>}</td>
       {mini ? null : <td><UserChip initials={report.initials} owner={report.owner} /></td>}
       <td>{report.updated}</td>
-      <td>{role === 'admin' ? <button className={`priority-button ${data.priority.includes(report.id) ? 'is-priority' : ''}`} type="button" aria-label={data.priority.includes(report.id) ? 'Prioritetdən çıxar' : 'Prioritet et'} onClick={() => void togglePriority(report)}><Icon name="star" /></button> : <UserChip initials={report.initials} owner={report.initials === 'KA' ? 'Mən' : report.initials} />}</td>
+      <td>{role === 'admin' ? <button className={`priority-button ${data.priority.includes(report.id) ? 'is-priority' : ''}`} type="button" aria-label={data.priority.includes(report.id) ? 'Prioritetdən çıxar' : 'Prioritet et'} onClick={() => void togglePriority(report)}><Icon name="star" /></button> : <UserChip initials={report.initials} owner={report.initials === data.me?.initials ? 'Mən' : report.initials} />}</td>
     </tr>)}
   </tbody></table></div>;
 }
 
 function ActivityChart() {
+  const { data } = useGetActivityQuery();
+  const days = data?.days ?? [];
+  const max = Math.max(4, ...days.map(day => day.count));
+  const points = days.map((day, index) => ({
+    x: 40 + index * (650 / 6),
+    y: 190 - (day.count / max) * 165,
+  }));
+  const line = points.length
+    ? `M ${points.map(point => `${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' L ')}`
+    : '';
+  const area = points.length ? `${line} L ${points[points.length - 1].x.toFixed(1)} 190 L 40 190 Z` : '';
+  const ticks = Array.from({ length: 5 }, (_, index) => ({
+    y: 25 + index * 41.25,
+    label: Math.round(max * (1 - index / 4)),
+  }));
+  const change = data?.changePercent ?? 0;
+
   return <section className="panel"><div className="panel-head"><div><h2 className="panel-title">Hesabat aktivliyi</h2><p className="panel-subtitle">Son 7 gündə daxil olan zəiflik və insidentlər</p></div><div className="activity-legend"><i />Yeni hesabatlar</div></div>
-    <div className="chart-wrap"><svg viewBox="0 0 700 230" preserveAspectRatio="none" role="img" aria-label="Son yeddi gündə hesabat aktivliyinin artım xətti"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#57cbd4" stopOpacity=".22" /><stop offset="100%" stopColor="#57cbd4" stopOpacity="0" /></linearGradient></defs><line className="chart-grid" x1="40" y1="25" x2="690" y2="25" /><line className="chart-grid" x1="40" y1="75" x2="690" y2="75" /><line className="chart-grid" x1="40" y1="125" x2="690" y2="125" /><line className="chart-grid" x1="40" y1="175" x2="690" y2="175" /><text className="chart-label" x="5" y="28">12</text><text className="chart-label" x="9" y="78">8</text><text className="chart-label" x="9" y="128">4</text><text className="chart-label" x="11" y="178">0</text><path className="chart-area" d="M40 166 C83 155 94 146 132 150 S197 113 230 126 S294 133 328 99 S392 105 425 91 S488 102 523 71 S588 83 620 52 S666 49 690 34 L690 190 L40 190 Z" /><path className="chart-line" d="M40 166 C83 155 94 146 132 150 S197 113 230 126 S294 133 328 99 S392 105 425 91 S488 102 523 71 S588 83 620 52 S666 49 690 34" /><circle className="chart-point" cx="132" cy="150" r="4" /><circle className="chart-point" cx="328" cy="99" r="4" /><circle className="chart-point" cx="523" cy="71" r="4" /><circle className="chart-point" cx="690" cy="34" r="4" /></svg><div className="chart-callout"><strong>+18%</strong> ötən həftə ilə müqayisədə</div></div><div className="chart-x-labels"><span>12 Dek</span><span>13 Dek</span><span>14 Dek</span><span>15 Dek</span><span>16 Dek</span><span>17 Dek</span><span>18 Dek</span></div>
+    <div className="chart-wrap"><svg viewBox="0 0 700 230" preserveAspectRatio="none" role="img" aria-label="Son yeddi gündə hesabat aktivliyinin artım xətti"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#57cbd4" stopOpacity=".22" /><stop offset="100%" stopColor="#57cbd4" stopOpacity="0" /></linearGradient></defs>
+      {ticks.map(tick => <g key={tick.y}><line className="chart-grid" x1="40" y1={tick.y} x2="690" y2={tick.y} /><text className="chart-label" x="8" y={tick.y + 3}>{tick.label}</text></g>)}
+      {area && <path className="chart-area" d={area} />}
+      {line && <path className="chart-line" d={line} />}
+      {points.map((point, index) => <circle className="chart-point" key={index} cx={point.x} cy={point.y} r="4" />)}
+    </svg>{(data?.current ?? 0) > 0 && <div className="chart-callout"><strong>{change >= 0 ? '+' : ''}{change}%</strong> ötən həftə ilə müqayisədə</div>}</div>
+    <div className="chart-x-labels">{days.map((day, index) => <span key={index}>{day.label}</span>)}</div>
   </section>;
 }
 
@@ -307,11 +330,11 @@ function AppShell() {
         <NavLink to="/checklist" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="check" /></span><span className="nav-label">Təhlükəsizlik siyahısı</span></NavLink>
         {role === 'admin' && <NavLink to="/users" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">İstifadəçilər</span></NavLink>}
       </nav>
-      <div className="sidebar-spacer" /><div className="sidebar-status"><span className="live-dot" /><span className="nav-label">Sistemlər aktivdir</span><span className="status-live">LIVE</span></div>
+      <div className="sidebar-spacer" />
       <div className="sidebar-footer"><button className="account-card" id="logoutButton" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><span className="avatar">{me?.initials ?? 'CG'}</span><span className="account-copy"><strong>{me?.name ?? 'İstifadəçi'}</strong><small>{role === 'admin' ? 'SOC ANALYST' : 'İSTİFADƏÇİ'}</small></span><span className="switch-role"><Icon name="logout" /></span></button></div>
     </aside>
     <main className="main-area"><div className="mobile-bar"><button className="icon-button mobile-menu" id="mobileMenu" type="button" aria-label="Menyunu aç" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button><Link className="mobile-brand" to="/"><span className="mini-shield">CG</span><strong>CyberGuard</strong></Link><button className="icon-button" id="mobileLogout" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><Icon name="logout" /></button></div>
-      <header className="topbar"><div className="breadcrumbs"><span className="crumb-muted">CYBERGUARD HUB</span><span className="crumb-divider">/</span><span>{section}</span></div><div className="topbar-actions"><span className="environment-pill"><span className="live-dot" />MÜHİT: TƏHLÜKƏSİZ</span><button className="icon-button notification-button" id="notificationButton" type="button" aria-label="Bildirişlər" onClick={() => notify('Yeni bildiriş yoxdur.')}><Icon name="bell" /><i /></button><span className="topbar-divider" /><button className="role-pill" id="topLogout" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><span className="role-avatar">{me?.initials ?? 'CG'}</span><span>{role === 'admin' ? 'Admin görünüşü' : 'İstifadəçi görünüşü'}</span><span className="chevron"><Icon name="logout" /></span></button></div></header>
+      <header className="topbar"><div className="breadcrumbs"><span className="crumb-muted">CYBERGUARD HUB</span><span className="crumb-divider">/</span><span>{section}</span></div><div className="topbar-actions"><span className="topbar-divider" /><button className="role-pill" id="topLogout" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><span className="role-avatar">{me?.initials ?? 'CG'}</span><span>{role === 'admin' ? 'Admin görünüşü' : 'İstifadəçi görünüşü'}</span><span className="chevron"><Icon name="logout" /></span></button></div></header>
       <section className="page-content" aria-live="polite"><Outlet /></section>
     </main>
   </div>{toast && <div className="toast-region" aria-live="polite" aria-atomic="true"><div className={`toast${toast.error ? ' error' : ''}`}><Icon name={toast.error ? 'alert' : 'checkCircle'} /><span>{toast.message}</span></div></div>}</NotificationContext.Provider>;

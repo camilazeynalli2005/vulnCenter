@@ -8,6 +8,7 @@ import { authRoutes } from './routes/auth';
 import { bootstrapRoutes } from './routes/bootstrap';
 import { checkRoutes } from './routes/checks';
 import { reportRoutes } from './routes/reports';
+import { statsRoutes } from './routes/stats';
 import { userRoutes } from './routes/users';
 
 const app = express();
@@ -37,6 +38,7 @@ app.use('/api/bootstrap', bootstrapRoutes);
 app.use('/api/reports', requireAuth, reportRoutes);
 app.use('/api/checks', requireAuth, checkRoutes);
 app.use('/api/users', requireAuth, requireAdmin, userRoutes);
+app.use('/api/stats', requireAuth, statsRoutes);
 app.get('/api/stream', requireAuth, sseHandler);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Tapılmadı.' }));
 
