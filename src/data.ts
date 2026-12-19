@@ -1,0 +1,57 @@
+export type Severity = 'Kritik' | 'Yüksək' | 'Orta' | 'Aşağı';
+export type ReportStatus = 'Açıq' | 'Araşdırılır' | 'Həll edildi';
+export type UserRole = 'admin' | 'user';
+
+export interface Report {
+  id: string;
+  title: string;
+  category: string;
+  severity: Severity;
+  status: ReportStatus;
+  owner: string;
+  initials: string;
+  updated: string;
+  description: string;
+}
+
+export interface TeamUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  active: boolean;
+  reports?: number;
+}
+
+export interface SafeUser {
+  id: string;
+  name: string;
+  email: string;
+  initials: string;
+  role: UserRole;
+  active: boolean;
+}
+
+export interface DemoData {
+  reports: Report[];
+  priority: string[];
+  checks: Record<string, boolean>;
+  users: TeamUser[];
+  me?: SafeUser;
+}
+
+export const checklistGroups = [
+  { id: 'account', title: 'Hesab və giriş', subtitle: 'Kimlik doğrulamasını gücləndirin', icon: 'lock', items: ['Hər hesabda unikal və güclü parol istifadə edin', 'Mümkün olan bütün yerlərdə MFA aktivləşdirin', 'İstifadə edilməyən hesab və sessiyaları bağlayın', 'Admin hüquqlarını yalnız ehtiyac olduqda verin'] },
+  { id: 'email', title: 'E-poçt və phishing', subtitle: 'Şübhəli mesajları təhlükəsiz yoxlayın', icon: 'mail', items: ['Göndərənin domenini linkə klikləməzdən əvvəl yoxlayın', 'Gözlənilməyən əlavələri açmayın', 'Şübhəli giriş səhifələrində məlumat daxil etməyin', 'Phishing cəhdlərini SOC komandasına bildirin'] },
+  { id: 'device', title: 'Cihaz təhlükəsizliyi', subtitle: 'İş stansiyalarını aktual saxlayın', icon: 'terminal', items: ['Əməliyyat sistemi və tətbiqləri yeniləyin', 'Ekran kilidini və disk şifrələməsini aktiv edin', 'Təsdiqlənməmiş proqramları quraşdırmayın', 'İtmiş və ya şübhəli cihazı dərhal bildirin'] },
+  { id: 'data', title: 'Məlumat və paylaşım', subtitle: 'Məxfi məlumatın ifşasını azaldın', icon: 'shield', items: ['Açar və parolları açıq mətnlə paylaşmayın', 'Paylaşım icazələrini iş bitdikdən sonra daraldın', 'Həssas məlumatı ekran görüntüsünə əlavə etməyin', 'Yedəkləmə və bərpa qaydasını mütəmadi yoxlayın'] },
+] as const;
+
+export function emptyDemoData(): DemoData {
+  return { reports: [], priority: [], checks: {}, users: [] };
+}
+
+// Backend zəiflikləri rola görə artıq süzür; frontend yalnızca gələn siyahını göstərir.
+export function scopeReports(data: DemoData, _role?: UserRole): Report[] {
+  return data.reports;
+}

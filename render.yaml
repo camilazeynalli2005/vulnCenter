@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: cyberguard-hub
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        value: https://gdqyeoavueuskzsiwwei.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
