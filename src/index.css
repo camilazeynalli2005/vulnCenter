@@ -281,6 +281,12 @@ select.text-input { padding-right: 25px; }
 .detail-facts strong { color: #d4e1e4; }
 .detail-actions { display: grid; gap: 8px; margin-top: 14px; }
 .detail-actions .button { justify-self: start; }
+.retest-buttons { display: flex; gap: 8px; }
+.sla-badge { display: inline-flex; align-items: center; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 14px; font-weight: 700; }
+.sla-late { border-color: rgba(241,90,100,.2); color: #fa828a; background: rgba(241,90,100,.1); }
+.sla-warn { border-color: rgba(244,183,94,.2); color: #efbf73; background: rgba(244,183,94,.08); }
+.sla-done { border-color: rgba(69,210,179,.2); color: #6fd6bb; background: rgba(69,210,179,.08); }
+.sla-normal { border-color: rgba(87,203,212,.2); color: #8ed6d5; background: rgba(87,203,212,.07); }
 .detail-comments { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
 .detail-comments h3 { margin: 0 0 10px; font-size: 16px; }
 .comment { padding: 10px 0; border-bottom: 1px solid var(--border); }
@@ -292,6 +298,12 @@ select.text-input { padding-right: 25px; }
 .views-bar, .bulk-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.015); }
 .views-bar .view-name { width: 180px; min-height: 37px; }
 .bulk-bar strong { color: #d4e1e4; font-size: 14px; }
+.team-create { display: flex; gap: 8px; margin: 14px 0; }
+.team-create .text-input { width: 260px; min-height: 37px; }
+.team-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.team-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 8px; color: #d4e1e4; background: rgba(255,255,255,.025); font-size: 14px; }
+.team-pill small { color: #71868d; font-size: 12px; }
+.team-pill button { border: 0; color: #f28a92; background: transparent; font-size: 16px; cursor: pointer; }
 .toast-region { position: fixed; z-index: 90; right: 24px; bottom: 24px; display: grid; gap: 9px; }
 .toast { display: flex; align-items: center; gap: 9px; min-width: 260px; max-width: min(360px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid rgba(69,210,179,.19); border-radius: 9px; color: #c3e4dc; background: #102c31; box-shadow: var(--shadow); font-size: 16px; animation: toast-in .22s ease-out; }
 .toast svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--green); }
@@ -414,8 +426,13 @@ select.text-input { padding-right: 25px; }
 .mfa-secret { color: #a8bbc0; font-size: 14px; overflow-wrap: anywhere; }
 .mfa-secret code { color: var(--cyan); }
 .rules-list { margin: 14px 0 0; padding-left: 20px; color: #a8bbc0; font-size: 15px; line-height: 1.9; }
-.legal-card { width: min(100%, 560px); }
+.legal-card { width: min(100%, 680px); }
 .legal-card .auth-description { margin-bottom: 16px; }
+.legal-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.legal-section h2 { margin: 0 0 6px; color: #dce7e9; font-size: 16px; }
+.legal-section p { margin: 0; color: #8fa5ab; font-size: 14px; line-height: 1.7; }
+.legal-section a { color: var(--cyan); }
+.legal-section .rules-list { margin-top: 4px; }
 .landing { min-height: 100vh; background: radial-gradient(ellipse at 70% -10%, rgba(31, 81, 93, .25), transparent 45%), var(--bg); }
 .landing-nav { display: flex; align-items: center; gap: 10px; max-width: 1180px; margin: 0 auto; padding: 22px 28px; }
 .landing-nav strong { font: 600 18px 'Space Grotesk', sans-serif; }

@@ -9,12 +9,13 @@ export const reportingRoutes = Router();
 reportingRoutes.use(requireAuth);
 
 function reportFilter(req: { query: Record<string, unknown> }) {
-  const { severity, status, from, to } = req.query;
+  const { severity, status, from, to, team } = req.query;
   return {
     severity: typeof severity === 'string' && severity !== 'all' ? severity : null,
     status: typeof status === 'string' && status !== 'all' ? status : null,
     from: typeof from === 'string' && from ? from : null,
     to: typeof to === 'string' && to ? to : null,
+    team: typeof team === 'string' && team !== 'all' && team ? team : null,
   };
 }
 
@@ -26,8 +27,12 @@ async function fetchReports(req: { query: Record<string, unknown> }) {
   if (filters.status) { values.push(filters.status); conditions.push(`status = $${values.length}`); }
   if (filters.from) { values.push(filters.from); conditions.push(`created_at >= $${values.length}::date`); }
   if (filters.to) { values.push(filters.to); conditions.push(`created_at < ($${values.length}::date + interval '1 day')`); }
+  if (filters.team) { values.push(filters.team); conditions.push(`team_id = $${values.length}`); }
   const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
-  const { rows } = await pool.query(`select * from reports ${where} order by id desc`, values);
+  const { rows } = await pool.query(
+    `select r.*, t.name as team_name from reports r left join teams t on t.id = r.team_id ${where} order by r.id desc`,
+    values,
+  );
   return rows;
 }
 
@@ -41,11 +46,11 @@ reportingRoutes.get(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const reports = await fetchReports(req);
-    const header = ['ID', 'Başlıq', 'Kateqoriya', 'Risk', 'Status', 'Müəllif', 'Varlıq', 'CVE', 'CVSS', 'Son tarix', 'Yenilənib'];
+    const header = ['ID', 'Başlıq', 'Kateqoriya', 'Risk', 'Status', 'Müəllif', 'Komanda', 'Varlıq', 'CVE', 'CVSS', 'Son tarix', 'SLA', 'Yenilənib'];
     const lines = [header.map(csvCell).join(',')];
     for (const report of reports) {
       lines.push([report.id, report.title, report.category, report.severity, report.status, report.owner,
-        report.asset, report.cve, report.cvss, report.due_date, report.updated].map(csvCell).join(','));
+        report.team_name, report.asset, report.cve, report.cvss, report.due_date, report.sla_status, report.updated].map(csvCell).join(','));
     }
     await logAudit(req.authUser!.id, 'export_csv', 'reports', undefined, { count: reports.length });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -70,7 +75,9 @@ reportingRoutes.get(
       doc.fontSize(12).text(`${report.id} — ${report.title}`);
       doc.fontSize(9).text(`Risk: ${report.severity} | Status: ${report.status} | Kateqoriya: ${report.category} | Müəllif: ${report.owner}`);
       if (report.asset) doc.text(`Varlıq: ${report.asset}`);
+      if (report.team_name) doc.text(`Komanda: ${report.team_name}`);
       if (report.cve) doc.text(`CVE: ${report.cve} | CVSS: ${report.cvss ?? '—'} | Son tarix: ${report.due_date ?? '—'}`);
+      doc.text(`SLA: ${report.sla_status ?? '—'}`);
       doc.text(report.description || '').moveDown(0.5);
     }
     await logAudit(req.authUser!.id, 'export_pdf', 'reports', undefined, { count: reports.length });

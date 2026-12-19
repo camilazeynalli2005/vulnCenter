@@ -14,21 +14,25 @@ import {
 } from '../http';
 import { requireAdmin } from '../middleware';
 import { notifyReportChange, syncJira } from '../notify';
+import { slaStatus } from '../sla';
 
 export const reportRoutes = Router();
 
 const REPORT_COLUMNS = `id, title, category, severity, status, owner, initials, updated, description,
-  asset, cve, cvss, assignee_id, due_date, evidence, retest_status`;
+  asset, cve, cvss, assignee_id, team_id, due_date, evidence, retest_status, sla_status`;
 
 reportRoutes.get(
   '/',
   asyncHandler(async (req, res) => {
     const user = req.authUser!;
     const isAdmin = user.role === 'admin';
-    const query = isAdmin
-      ? `select ${REPORT_COLUMNS} from reports order by id desc`
-      : `select ${REPORT_COLUMNS} from reports where user_id = $1 order by id desc`;
-    const { rows } = await pool.query(query, isAdmin ? [] : [user.id]);
+    const team = typeof req.query.team === 'string' && req.query.team ? req.query.team : null;
+    const conditions: string[] = [];
+    const values: string[] = [];
+    if (!isAdmin) { values.push(user.id); conditions.push(`user_id = $${values.length}`); }
+    if (team) { values.push(team); conditions.push(`team_id = $${values.length}`); }
+    const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
+    const { rows } = await pool.query(`select ${REPORT_COLUMNS} from reports ${where} order by id desc`, values);
     res.json({ reports: rows });
   }),
 );
@@ -39,14 +43,17 @@ reportRoutes.post(
     const input = parseOrThrow(reportSchema, req.body);
     const user = req.authUser!;
     const id = `CG-${new Date().getFullYear()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const ownTeam = await pool.query('select team_id from users where id = $1', [user.id]);
+    const teamId = user.role === 'admin' ? (input.teamId || null) : (ownTeam.rows[0]?.team_id || null);
     const { rows } = await pool.query(
       `insert into reports
          (id, title, category, severity, status, owner, initials, updated, description,
-          asset, cve, cvss, due_date, user_id)
-       values ($1, $2, $3, $4, 'Açıq', $5, $6, 'İndi', $7, $8, $9, $10, $11, $12)
+          asset, cve, cvss, due_date, user_id, team_id, sla_status)
+       values ($1, $2, $3, $4, 'Açıq', $5, $6, 'İndi', $7, $8, $9, $10, $11, $12, $13, $14)
        returning ${REPORT_COLUMNS}`,
       [id, input.title, input.category, input.severity, user.name, user.initials, input.description,
-        input.asset, input.cve, input.cvss, input.dueDate || null, user.id],
+        input.asset, input.cve, input.cvss, input.dueDate || null, user.id, teamId,
+        slaStatus(input.dueDate, 'Açıq')],
     );
     await logAudit(user.id, 'report_created', 'reports', id, { severity: input.severity });
     void syncJira(id);
@@ -59,11 +66,11 @@ reportRoutes.patch(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const input = parseOrThrow(statusSchema, req.body);
-    const before = await pool.query('select status from reports where id = $1', [req.params.id]);
+    const before = await pool.query('select status, due_date from reports where id = $1', [req.params.id]);
     if (!before.rowCount) throw new AppError(404, 'Hesabat tapılmadı.');
     const { rows } = await pool.query(
-      "update reports set status = $1, updated = 'İndi' where id = $2 returning *",
-      [input.status, req.params.id],
+      "update reports set status = $1, sla_status = $2, updated = 'İndi' where id = $3 returning *",
+      [input.status, slaStatus(before.rows[0].due_date, input.status), req.params.id],
     );
     await pool.query(
       'insert into status_history (report_id, user_id, from_status, to_status) values ($1,$2,$3,$4)',
@@ -80,13 +87,16 @@ reportRoutes.patch(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const input = parseOrThrow(detailsSchema, req.body);
+    const current = await pool.query('select status from reports where id = $1', [req.params.id]);
+    if (!current.rowCount) throw new AppError(404, 'Hesabat tapılmadı.');
     const { rows } = await pool.query(
       `update reports set
          asset = $1, cve = $2, cvss = $3, due_date = $4, assignee_id = $5,
-         evidence = $6, retest_status = $7, updated = 'İndi'
-       where id = $8 returning ${REPORT_COLUMNS}`,
+         evidence = $6, retest_status = $7, team_id = $8, sla_status = $9, updated = 'İndi'
+       where id = $10 returning ${REPORT_COLUMNS}`,
       [input.asset, input.cve, input.cvss, input.dueDate || null, input.assigneeId || null,
-        input.evidence, input.retestStatus, req.params.id],
+        input.evidence, input.retestStatus, input.teamId || null,
+        slaStatus(input.dueDate, current.rows[0].status), req.params.id],
     );
     if (!rows.length) throw new AppError(404, 'Hesabat tapılmadı.');
     await logAudit(req.authUser!.id, 'report_details', 'reports', req.params.id);
@@ -128,12 +138,14 @@ reportRoutes.post(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const input = parseOrThrow(retestSchema, req.body);
+    const current = await pool.query('select due_date from reports where id = $1', [req.params.id]);
+    if (!current.rowCount) throw new AppError(404, 'Hesabat tapılmadı.');
+    const resultingStatus = input.passed ? 'Həll edildi' : 'Araşdırılır';
     const { rows } = await pool.query(
-      `update reports set retest_status = $1,
-         status = case when $2 then 'Həll edildi' else 'Araşdırılır' end,
-         updated = 'İndi'
-       where id = $3 returning ${REPORT_COLUMNS}`,
-      [input.passed ? 'Təsdiqləndi' : 'Uğursuz', input.passed, req.params.id],
+      `update reports set retest_status = $1, status = $2, sla_status = $3, updated = 'İndi'
+       where id = $4 returning ${REPORT_COLUMNS}`,
+      [input.passed ? 'Təsdiqləndi' : 'Uğursuz', resultingStatus,
+        slaStatus(current.rows[0].due_date, resultingStatus), req.params.id],
     );
     if (!rows.length) throw new AppError(404, 'Hesabat tapılmadı.');
     await pool.query(

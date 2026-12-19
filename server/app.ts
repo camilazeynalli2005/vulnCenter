@@ -10,6 +10,7 @@ import { checkRoutes } from './routes/checks';
 import { reportRoutes } from './routes/reports';
 import { reportingRoutes } from './routes/reporting';
 import { statsRoutes } from './routes/stats';
+import { teamRoutes } from './routes/teams';
 import { userRoutes } from './routes/users';
 
 const app = express();
@@ -39,6 +40,7 @@ app.use('/api/bootstrap', bootstrapRoutes);
 app.use('/api/reports', requireAuth, reportRoutes);
 app.use('/api/checks', requireAuth, checkRoutes);
 app.use('/api/users', requireAuth, requireAdmin, userRoutes);
+app.use('/api/teams', teamRoutes);
 app.use('/api/stats', requireAuth, statsRoutes);
 app.use('/api/reporting', reportingRoutes);
 app.get('/api/stream', requireAuth, sseHandler);

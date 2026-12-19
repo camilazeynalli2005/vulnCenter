@@ -11,7 +11,7 @@ import VerifyPage from './VerifyPage';
 import { checklistGroups, emptyHubData, scopeReports, type Report, type ReportStatus, type Severity } from './data';
 import { useAppDispatch, useAppSelector } from './hooks';
 import { PageHeading } from './ui';
-import { cyberGuardApi, setRole, useAddCommentMutation, useBulkUpdateMutation, useCreateReportMutation, useDeleteViewMutation, useGetActivityQuery, useGetCommentsQuery, useGetHubDataQuery, useGetMeQuery, useGetViewsQuery, useLogoutMutation, useRetestMutation, useSaveViewMutation, useSetCheckMutation, useTogglePriorityMutation, useToggleUserMutation, useUpdateReportDetailsMutation, useUpdateStatusMutation } from './store';
+import { cyberGuardApi, setRole, useAddCommentMutation, useBulkUpdateMutation, useCreateReportMutation, useDeleteViewMutation, useGetActivityQuery, useGetCommentsQuery, useGetHubDataQuery, useGetMeQuery, useGetViewsQuery, useLogoutMutation, useRetestMutation, useSaveViewMutation, useSetCheckMutation, useSetUserTeamMutation, useCreateTeamMutation, useDeleteTeamMutation, useGetTeamsQuery, useTogglePriorityMutation, useToggleUserMutation, useUpdateReportDetailsMutation, useUpdateStatusMutation } from './store';
 
 type IconName = 'grid' | 'file' | 'check' | 'users' | 'switch' | 'menu' | 'bell' | 'chevron' | 'plus' | 'arrow' | 'shield' | 'alert' | 'activity' | 'search' | 'star' | 'lock' | 'send' | 'close' | 'mail' | 'terminal' | 'checkCircle' | 'logout';
 const iconMarkup: Record<IconName, string> = {
@@ -174,6 +174,8 @@ function DashboardPage() {
 
 function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [createReport] = useCreateReportMutation();
+  const { data: teamsData } = useGetTeamsQuery();
+  const role = useAppSelector(state => state.interface.role);
   const notify = useNotify();
   useEffect(() => {
     if (!open) return;
@@ -201,6 +203,7 @@ function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       cve: String(form.get('cve') ?? '').trim(),
       cvss: form.get('cvss') ? Number(form.get('cvss')) : null,
       dueDate: String(form.get('dueDate') ?? '').trim(),
+      teamId: String(form.get('teamId') ?? '') || null,
     };
     try {
       await createReport(report).unwrap();
@@ -214,6 +217,7 @@ function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       <div className="form-row"><div><label className="field-label" htmlFor="reportCategory">Kateqoriya <span>*</span></label><select className="text-input" id="reportCategory" name="category" required><option value="XSS">XSS</option><option value="SQL Injection">SQL Injection</option><option value="Phishing">Phishing</option><option value="Access Control">Giriş nəzarəti</option><option value="Data Exposure">Məlumat sızması</option><option value="Malware">Zərərli proqram</option><option value="Other">Digər</option></select></div><div><label className="field-label" htmlFor="reportSeverity">Risk səviyyəsi <span>*</span></label><select className="text-input" id="reportSeverity" name="severity" required defaultValue="Orta"><option value="Kritik">Kritik</option><option value="Yüksək">Yüksək</option><option value="Orta">Orta</option><option value="Aşağı">Aşağı</option></select></div></div>
       <div className="form-row"><div><label className="field-label" htmlFor="reportAsset">Təsir edən sistem</label><input className="text-input" id="reportAsset" name="asset" maxLength={120} placeholder="Məsələn: api.example.com" /></div><div><label className="field-label" htmlFor="reportCve">CVE</label><input className="text-input" id="reportCve" name="cve" maxLength={40} placeholder="CVE-2026-0000" /></div></div>
       <div className="form-row"><div><label className="field-label" htmlFor="reportCvss">CVSS (0–10)</label><input className="text-input" id="reportCvss" name="cvss" type="number" min={0} max={10} step={0.1} placeholder="7.5" /></div><div><label className="field-label" htmlFor="reportDue">Son tarix</label><input className="text-input" id="reportDue" name="dueDate" type="date" /></div></div>
+      {role === 'admin' && <div className="form-row"><div><label className="field-label" htmlFor="reportTeam">Komanda</label><select className="text-input" id="reportTeam" name="teamId"><option value="">Komandasız</option>{(teamsData?.teams ?? []).map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></div></div>}
       <label className="field-label" htmlFor="reportDescription">Təsvir <span>*</span></label><textarea className="text-input text-area" id="reportDescription" name="description" rows={5} maxLength={1200} placeholder="Zəifliyin təsirini, təkrar yaradılma addımlarını və gözlənilən nəticəni izah edin. Şifrə və şəxsi məlumat əlavə etməyin." required />
       <div className="form-hint"><Icon name="lock" />Məxfi açarları, parolları və real istifadəçi məlumatlarını daxil etməyin.</div><div className="modal-actions"><button className="button button-quiet" type="button" onClick={onClose}>Ləğv et</button><button className="button button-primary" type="submit"><Icon name="send" />Hesabatı göndər</button></div>
     </form></section></div>;
@@ -239,8 +243,13 @@ function ReportDetailsContent({ report, onClose }: { report: Report; onClose: ()
   const [retest] = useRetestMutation();
   const [updateDetails] = useUpdateReportDetailsMutation();
   const { data: commentsData } = useGetCommentsQuery(report.id);
+  const { data: teamsData } = useGetTeamsQuery();
+  const { data: hubData } = useGetHubDataQuery();
   const [comment, setComment] = useState('');
   const [evidence, setEvidence] = useState(report.evidence ?? '');
+  const [teamId, setTeamId] = useState(report.teamId ?? '');
+  const [assigneeId, setAssigneeId] = useState(report.assigneeId ?? '');
+  const [dueDate, setDueDate] = useState(report.dueDate ?? '');
   const [notice, setNotice] = useState('');
   const isAdmin = role === 'admin';
 
@@ -253,11 +262,18 @@ function ReportDetailsContent({ report, onClose }: { report: Report; onClose: ()
     } catch { notify('Şərh əlavə edilmədi.', true); }
   };
 
-  const saveEvidence = async () => {
+  const saveDetails = async () => {
     try {
-      await updateDetails({ id: report.id, body: { evidence } }).unwrap();
-      setNotice('Düzəltmə sübutu saxlanıldı.');
-    } catch { notify('Sübut saxlanılmadı.', true); }
+      await updateDetails({
+        id: report.id,
+        body: {
+          asset: report.asset ?? '', cve: report.cve ?? '', cvss: report.cvss ?? null,
+          dueDate, assigneeId: assigneeId || null, teamId: teamId || null,
+          evidence, retestStatus: report.retestStatus ?? 'Yoxlanılmayıb',
+        },
+      }).unwrap();
+      setNotice('Təyinat və SLA məlumatları saxlanıldı.');
+    } catch { notify('Məlumatlar saxlanılmadı.', true); }
   };
 
   const runRetest = async (passed: boolean) => {
@@ -268,16 +284,24 @@ function ReportDetailsContent({ report, onClose }: { report: Report; onClose: ()
   };
 
   return <div className="modal-overlay" onClick={event => { if (event.target === event.currentTarget) onClose(); }}><section className="modal-card detail-modal-card" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle"><div className="modal-head"><div><span className="modal-kicker">HESABAT TƏFƏRRÜATI</span><h2 id="detailModalTitle">{report.title}</h2></div><button className="modal-close" type="button" onClick={onClose} aria-label="Pəncərəni bağla"><Icon name="close" /></button></div>
-    <div className="detail-meta"><span className={`severity-badge severity-${severityClass[report.severity]}`}>{report.severity} risk</span><span className={`status-badge status-${statusClass[report.status]}`}>{report.status}</span><span className="status-badge">{report.category}</span>{report.retestStatus && <span className="status-badge">{report.retestStatus}</span>}</div>
+    <div className="detail-meta"><span className={`severity-badge severity-${severityClass[report.severity]}`}>{report.severity} risk</span><span className={`status-badge status-${statusClass[report.status]}`}>{report.status}</span><span className="status-badge">{report.category}</span>{report.slaStatus && <span className={`sla-badge sla-${report.slaStatus === 'Gecikib' ? 'late' : report.slaStatus === 'Təhlükə' ? 'warn' : report.slaStatus === 'Tamamlandı' ? 'done' : 'normal'}`}>SLA: {report.slaStatus}</span>}{report.retestStatus && <span className="status-badge">{report.retestStatus}</span>}</div>
     <div className="detail-facts">
       <span>Təsir edən sistem: <strong>{report.asset || '—'}</strong></span>
       <span>CVE: <strong>{report.cve || '—'}</strong></span>
       <span>CVSS: <strong>{report.cvss ?? '—'}</strong></span>
       <span>Son tarix: <strong>{report.dueDate || '—'}</strong></span>
+      <span>Komanda: <strong>{(teamsData?.teams ?? []).find(team => team.id === report.teamId)?.name || '—'}</strong></span>
+      <span>Sorumlu: <strong>{(hubData?.users ?? []).find(user => user.id === report.assigneeId)?.name || '—'}</strong></span>
     </div>
     <div className="detail-description">{report.description || 'Təsvir əlavə edilməyib.'}</div>
     <div className="detail-id">{report.id} · {report.owner} · {report.updated}</div>
-    {isAdmin && <div className="detail-actions"><label className="field-label" htmlFor="evidence">Düzəltmə sübutu</label><textarea className="text-input text-area" id="evidence" rows={3} value={evidence} onChange={event => setEvidence(event.currentTarget.value)} placeholder="Necə düzəldildiyini qeyd edin" /><button className="button button-quiet" type="button" onClick={() => void saveEvidence()}>Sübutu saxla</button><button className="button button-quiet" type="button" onClick={() => void runRetest(true)}>Yenidən yoxla ✓</button><button className="button button-quiet" type="button" onClick={() => void runRetest(false)}>Uğursuz</button></div>}
+    {isAdmin && <div className="detail-actions">
+      <div className="form-row"><div><label className="field-label" htmlFor="detailTeam">Komanda</label><select className="text-input" id="detailTeam" value={teamId} onChange={event => setTeamId(event.currentTarget.value)}><option value="">Komandasız</option>{(teamsData?.teams ?? []).map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></div><div><label className="field-label" htmlFor="detailAssignee">Sorumlu</label><select className="text-input" id="detailAssignee" value={assigneeId} onChange={event => setAssigneeId(event.currentTarget.value)}><option value="">Təyin edilməyib</option>{(hubData?.users ?? []).map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></div></div>
+      <label className="field-label" htmlFor="detailDue">SLA son tarixi</label><input className="text-input" id="detailDue" type="date" value={dueDate} onChange={event => setDueDate(event.currentTarget.value)} />
+      <label className="field-label" htmlFor="evidence">Düzəltmə sübutu</label><textarea className="text-input text-area" id="evidence" rows={3} value={evidence} onChange={event => setEvidence(event.currentTarget.value)} placeholder="Necə düzəldildiyini qeyd edin" />
+      <button className="button button-quiet" type="button" onClick={() => void saveDetails()}>Təyinatı saxla</button>
+      <div className="retest-buttons"><button className="button button-quiet" type="button" onClick={() => void runRetest(true)}>Yenidən yoxla ✓</button><button className="button button-quiet" type="button" onClick={() => void runRetest(false)}>Uğursuz</button></div>
+    </div>}
     <div className="detail-comments"><h3>Şərhlər</h3>{(commentsData?.comments ?? []).map(item => <div className="comment" key={item.id}><strong>{item.author}</strong><span>{new Date(item.created_at).toLocaleString('az-AZ')}</span><p>{item.body}</p></div>)}
       <form onSubmit={event => void sendComment(event)}><input className="text-input" value={comment} onChange={event => setComment(event.currentTarget.value)} placeholder="Şərh yazın..." maxLength={2000} /><button className="button button-quiet" type="submit">Əlavə et</button></form>
     </div>
@@ -292,6 +316,7 @@ function ReportsPage() {
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('all');
   const [status, setStatus] = useState('all');
+  const [team, setTeam] = useState('all');
   const [reportOpen, setReportOpen] = useState(false);
   const [selected, setSelected] = useState<Report | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -308,12 +333,12 @@ function ReportsPage() {
     if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
-  const exportUrl = (format: 'csv' | 'pdf') => `/api/reporting/${format}?severity=${encodeURIComponent(severity)}&status=${encodeURIComponent(status)}`;
+  const exportUrl = (format: 'csv' | 'pdf') => `/api/reporting/${format}?severity=${encodeURIComponent(severity)}&status=${encodeURIComponent(status)}&team=${encodeURIComponent(team)}`;
   const filtered = useMemo(() => reports.filter(report => {
     const query = search.trim().toLocaleLowerCase('az-AZ');
     const content = `${report.title} ${report.id} ${report.category} ${report.owner} ${report.severity} ${report.status}`.toLocaleLowerCase('az-AZ');
-    return (!query || content.includes(query)) && (severity === 'all' || report.severity === severity) && (status === 'all' || report.status === status);
-  }), [reports, search, severity, status]);
+    return (!query || content.includes(query)) && (severity === 'all' || report.severity === severity) && (status === 'all' || report.status === status) && (team === 'all' || report.teamId === team);
+  }), [reports, search, severity, status, team]);
   const action = <button className="button button-primary" type="button" onClick={() => setReportOpen(true)}><Icon name="plus" />Yeni hesabat</button>;
 
   const applyView = (id: string) => {
@@ -350,7 +375,7 @@ function ReportsPage() {
 
   return <>
     <PageHeading title={role === 'admin' ? 'Hesabatların idarəsi' : 'Mənim hesabatlarım'} description={role === 'admin' ? 'Bütün zəiflikləri izləyin, risk və statusa görə çeşidləyin.' : 'Göndərdiyiniz hesabatların statusunu və prioritetini izləyin.'} action={action} />
-    <section className="panel report-table-panel"><div className="view-toolbar"><div className="toolbar-left"><div><h2 className="panel-title">{role === 'admin' ? 'Bütün hesabatlar' : 'Göndərdiyim hesabatlar'}</h2><span className="result-count">{filtered.length} nəticə</span></div></div><div className="toolbar-right"><label className="search-box"><Icon name="search" /><input type="search" placeholder="Axtar: başlıq, ID, müəllif..." autoComplete="off" value={search} onChange={event => setSearch(event.currentTarget.value)} /></label><select className="filter-select" aria-label="Risk səviyyəsinə görə filtr" value={severity} onChange={event => setSeverity(event.currentTarget.value)}><option value="all">Bütün risklər</option><option>Kritik</option><option>Yüksək</option><option>Orta</option><option>Aşağı</option></select><select className="filter-select" aria-label="Statusa görə filtr" value={status} onChange={event => setStatus(event.currentTarget.value)}><option value="all">Bütün statuslar</option><option>Açıq</option><option>Araşdırılır</option><option>Həll edildi</option></select>{role === 'admin' && <div className="export-group"><a className="button button-quiet button-small" href={exportUrl('csv')}>CSV</a><a className="button button-quiet button-small" href={exportUrl('pdf')}>PDF</a></div>}</div></div>
+    <section className="panel report-table-panel"><div className="view-toolbar"><div className="toolbar-left"><div><h2 className="panel-title">{role === 'admin' ? 'Bütün hesabatlar' : 'Göndərdiyim hesabatlar'}</h2><span className="result-count">{filtered.length} nəticə</span></div></div><div className="toolbar-right"><label className="search-box"><Icon name="search" /><input type="search" placeholder="Axtar: başlıq, ID, müəllif..." autoComplete="off" value={search} onChange={event => setSearch(event.currentTarget.value)} /></label><select className="filter-select" aria-label="Risk səviyyəsinə görə filtr" value={severity} onChange={event => setSeverity(event.currentTarget.value)}><option value="all">Bütün risklər</option><option>Kritik</option><option>Yüksək</option><option>Orta</option><option>Aşağı</option></select><select className="filter-select" aria-label="Statusa görə filtr" value={status} onChange={event => setStatus(event.currentTarget.value)}><option value="all">Bütün statuslar</option><option>Açıq</option><option>Araşdırılır</option><option>Həll edildi</option></select><select className="filter-select" aria-label="Komandaya görə filtr" value={team} onChange={event => setTeam(event.currentTarget.value)}><option value="all">Bütün komandalar</option>{(queriedData?.teams ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>{role === 'admin' && <div className="export-group"><a className="button button-quiet button-small" href={exportUrl('csv')}>CSV</a><a className="button button-quiet button-small" href={exportUrl('pdf')}>PDF</a></div>}</div></div>
       <div className="views-bar"><select className="filter-select" aria-label="Saxlanılmış görünümlər" value={selectedViewId} onChange={event => applyView(event.currentTarget.value)}><option value="">Saxlanılmış görünüm</option>{(viewsData?.views ?? []).map(view => <option key={view.id} value={view.id}>{view.name}</option>)}</select><input className="text-input view-name" value={viewName} onChange={event => setViewName(event.currentTarget.value)} placeholder="Görünüm adı" maxLength={60} /><button className="button button-quiet button-small" type="button" onClick={() => void saveCurrentView()}>Saxla</button>{selectedViewId && <button className="button button-quiet button-small" type="button" onClick={() => void removeView()}>Sil</button>}</div>
       {selectedIds.size > 0 && <div className="bulk-bar"><strong>{selectedIds.size} hesabat seçildi</strong><select className="filter-select" value={bulkStatus} onChange={event => setBulkStatus(event.currentTarget.value)}><option>Açıq</option><option>Araşdırılır</option><option>Həll edildi</option></select><button className="button button-quiet button-small" type="button" onClick={() => void runBulk()}>Statusu tətbiq et</button><button className="button button-quiet button-small" type="button" onClick={() => void runBulk(true)}>Prioritetə al</button><button className="button button-quiet button-small" type="button" onClick={() => setSelectedIds(new Set())}>Təmizlə</button></div>}
       <ReportTable reports={filtered} onOpen={setSelected} selectedIds={selectedIds} onToggle={toggleSelected} /></section>
@@ -375,16 +400,41 @@ function ChecklistPage() {
 function UsersPage() {
   const { data: queriedData } = useGetHubDataQuery();
   const data = queriedData ?? emptyHubData();
+  const { data: teamsData } = useGetTeamsQuery();
   const [toggleUser] = useToggleUserMutation();
+  const [setTeam] = useSetUserTeamMutation();
+  const [createTeam] = useCreateTeamMutation();
+  const [deleteTeam] = useDeleteTeamMutation();
+  const [teamName, setTeamName] = useState('');
   const notify = useNotify();
   const active = data.users.filter(user => user.active).length;
+  const teams = teamsData?.teams ?? data.teams;
+
   const toggle = async (id: string, name: string) => {
     try { await toggleUser(id).unwrap(); notify(`${name}: hesab vəziyyəti yeniləndi.`); }
     catch { notify('İstifadəçi vəziyyəti yenilənmədi.', true); }
   };
-  return <><PageHeading title="İstifadəçilər" description="Komanda üzvlərinin rolunu və hesab aktivliyini nəzərdən keçirin." />
+  const assignTeam = async (id: string, teamId: string) => {
+    try { await setTeam({ id, teamId: teamId || null }).unwrap(); notify('Komanda təyin edildi.'); }
+    catch { notify('Komanda təyin edilmədi.', true); }
+  };
+  const addTeam = async () => {
+    if (!teamName.trim()) return;
+    try { await createTeam(teamName.trim()).unwrap(); setTeamName(''); notify('Komanda yaradıldı.'); }
+    catch { notify('Komanda yaradılmadı.', true); }
+  };
+  const removeTeam = async (id: string) => {
+    try { await deleteTeam(id).unwrap(); notify('Komanda silindi.'); }
+    catch { notify('Komanda silinmədi.', true); }
+  };
+
+  return <><PageHeading title="İstifadəçilər və komandalar" description="Rol, hesab vəziyyəti və komanda təyinatlarını idarə edin." />
     <div className="users-summary"><span className="users-summary-icon"><Icon name="users" /></span><div><strong>{formatCount(active)} / {formatCount(data.users.length)}</strong><span>aktiv hesab · komanda</span></div></div>
-    <section className="panel report-table-panel"><div className="view-toolbar"><div><h2 className="panel-title">Komanda üzvləri</h2><span className="result-count">Qeydiyyatlı istifadəçilər</span></div><span className="environment-pill"><Icon name="lock" />POSTGRES</span></div><div className="table-wrap"><table><thead><tr><th>İstifadəçi</th><th>E-poçt</th><th>Rol</th><th>Göndərdiyi hesabat</th><th>Vəziyyət</th><th>İdarə et</th></tr></thead><tbody>{data.users.map(user => <tr key={user.id}><td><span className="member-name"><i className="member-avatar">{user.name.split(/\s+/).map(part => part[0] ?? '').join('').slice(0, 2).toLocaleUpperCase('az-AZ')}</i>{user.name}</span></td><td className="member-email">{user.email}</td><td className="member-role">{user.role}</td><td>{user.reports ?? 0}</td><td><span className={`status-badge ${user.active ? 'status-resolved' : ''}`}>{user.active ? 'Aktiv' : 'Dayandırılıb'}</span></td><td><button className={`toggle-user ${user.active ? '' : 'inactive'}`} type="button" onClick={() => void toggle(user.id, user.name)}>{user.active ? 'Dayandır' : 'Aktiv et'}</button></td></tr>)}</tbody></table></div></section>
+    <section className="panel settings-card"><h2 className="panel-title">Komandalar</h2><p className="panel-subtitle">Hesabatları komandaya və sorumluya təyin etmək üçün.</p>
+      <div className="team-create"><input className="text-input" value={teamName} onChange={event => setTeamName(event.currentTarget.value)} placeholder="Yeni komanda adı" maxLength={80} /><button className="button button-quiet button-small" type="button" onClick={() => void addTeam()}>Yarat</button></div>
+      <div className="team-list">{teams.length === 0 ? <span className="panel-subtitle">Hələ komanda yoxdur.</span> : teams.map(team => <span className="team-pill" key={team.id}>{team.name}<small>{team.members ?? 0} üzv</small><button type="button" aria-label={`${team.name} sil`} onClick={() => void removeTeam(team.id)}>×</button></span>)}</div>
+    </section>
+    <section className="panel report-table-panel"><div className="view-toolbar"><div><h2 className="panel-title">Komanda üzvləri</h2><span className="result-count">Qeydiyyatlı istifadəçilər</span></div><span className="environment-pill"><Icon name="lock" />POSTGRES</span></div><div className="table-wrap"><table><thead><tr><th>İstifadəçi</th><th>E-poçt</th><th>Rol</th><th>Komanda</th><th>Göndərdiyi hesabat</th><th>Vəziyyət</th><th>İdarə et</th></tr></thead><tbody>{data.users.map(user => <tr key={user.id}><td><span className="member-name"><i className="member-avatar">{user.name.split(/\s+/).map(part => part[0] ?? '').join('').slice(0, 2).toLocaleUpperCase('az-AZ')}</i>{user.name}</span></td><td className="member-email">{user.email}</td><td className="member-role">{user.role}</td><td><select className="filter-select" aria-label={`${user.name} komandası`} value={user.teamId ?? ''} onChange={event => void assignTeam(user.id, event.currentTarget.value)}><option value="">Komandasız</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></td><td>{user.reports ?? 0}</td><td><span className={`status-badge ${user.active ? 'status-resolved' : ''}`}>{user.active ? 'Aktiv' : 'Dayandırılıb'}</span></td><td><button className={`toggle-user ${user.active ? '' : 'inactive'}`} type="button" onClick={() => void toggle(user.id, user.name)}>{user.active ? 'Dayandır' : 'Aktiv et'}</button></td></tr>)}</tbody></table></div></section>
     <p className="page-footnote">Rol və icazələr serverdə yoxlanılır; dəyişikliklər veritabanına yazılır.</p>
   </>;
 }

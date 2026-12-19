@@ -24,7 +24,7 @@ export default function LandingPage() {
     </main>
     <footer className="landing-footer">
       <span>© VulnCENTER</span>
-      <span><Link to="/gizlilik">Gizlilik</Link><Link to="/kosullar">İstifadə şərtləri</Link><a href="mailto:destek@vulncenter.local">Dəstək</a></span>
+      <span><Link to="/gizlilik">Gizlilik</Link><Link to="/kosullar">İstifadə şərtləri</Link><a href="mailto:camilazeynalli6@gmail.com">Dəstək</a></span>
     </footer>
   </div>;
 }

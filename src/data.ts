@@ -19,6 +19,8 @@ export interface Report {
   dueDate?: string | null;
   evidence?: string;
   retestStatus?: string;
+  teamId?: string | null;
+  slaStatus?: string;
 }
 
 export interface ReportComment {
@@ -35,6 +37,15 @@ export interface TeamUser {
   email: string;
   role: string;
   active: boolean;
+  reports?: number;
+  teamId?: string | null;
+  teamName?: string | null;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  members?: number;
   reports?: number;
 }
 
@@ -54,6 +65,7 @@ export interface HubData {
   priority: string[];
   checks: Record<string, boolean>;
   users: TeamUser[];
+  teams: Team[];
   me?: SafeUser;
 }
 
@@ -73,7 +85,7 @@ export const checklistGroups = [
 ] as const;
 
 export function emptyHubData(): HubData {
-  return { reports: [], priority: [], checks: {}, users: [] };
+  return { reports: [], priority: [], checks: {}, users: [], teams: [] };
 }
 
 // Backend zəiflikləri rola görə artıq süzür; frontend yalnızca gələn siyahını göstərir.

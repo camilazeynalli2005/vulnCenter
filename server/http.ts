@@ -66,6 +66,7 @@ export const reportSchema = z.object({
   cvss: z.coerce.number().min(0).max(10).optional().nullable(),
   dueDate: z.string().trim().max(10).optional().default(''),
   assigneeId: z.string().uuid().optional().nullable(),
+  teamId: z.string().uuid().optional().nullable(),
 });
 
 export const detailsSchema = z.object({
@@ -74,6 +75,7 @@ export const detailsSchema = z.object({
   cvss: z.coerce.number().min(0).max(10).optional().nullable(),
   dueDate: z.string().trim().max(10).optional().default(''),
   assigneeId: z.string().uuid().optional().nullable(),
+  teamId: z.string().uuid().optional().nullable(),
   evidence: z.string().trim().max(4000).optional().default(''),
   retestStatus: z.string().trim().max(40).optional().default('Yoxlanılmayıb'),
 });

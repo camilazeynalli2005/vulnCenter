@@ -1,6 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { ActivityStats, HubData, Report, ReportComment, ReportStatus, SafeUser, TeamUser, UserRole } from './data';
+import type { ActivityStats, HubData, Report, ReportComment, ReportStatus, SafeUser, Team, TeamUser, UserRole } from './data';
 
 interface LoginInput {
   email: string;
@@ -147,6 +147,22 @@ export const cyberGuardApi = createApi({
       query: id => ({ url: `/users/${encodeURIComponent(id)}/active`, method: 'PATCH' }),
       invalidatesTags: ['HubData'],
     }),
+    setUserTeam: builder.mutation<{ user: TeamUser }, { id: string; teamId: string | null }>({
+      query: ({ id, teamId }) => ({ url: `/users/${encodeURIComponent(id)}/team`, method: 'PATCH', body: { teamId } }),
+      invalidatesTags: ['HubData'],
+    }),
+    getTeams: builder.query<{ teams: Team[] }, void>({
+      query: () => '/teams',
+      providesTags: ['HubData'],
+    }),
+    createTeam: builder.mutation<{ team: Team }, string>({
+      query: name => ({ url: '/teams', method: 'POST', body: { name } }),
+      invalidatesTags: ['HubData'],
+    }),
+    deleteTeam: builder.mutation<{ ok: boolean }, string>({
+      query: id => ({ url: `/teams/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      invalidatesTags: ['HubData'],
+    }),
   }),
 });
 
@@ -202,4 +218,8 @@ export const {
   useGetAuditQuery,
   useSetCheckMutation,
   useToggleUserMutation,
+  useSetUserTeamMutation,
+  useGetTeamsQuery,
+  useCreateTeamMutation,
+  useDeleteTeamMutation,
 } = cyberGuardApi;

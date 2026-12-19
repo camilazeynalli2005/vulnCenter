@@ -76,7 +76,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         ? 'Authenticator tətbiqindəki 6 rəqəmli kodu daxil edin.'
         : mode === 'login'
           ? 'Hesabatlarınızı və risk vəziyyətini görmək üçün giriş edin.'
-          : 'İlk qeydiyyatdan keçən istifadəçi SOC analitiki (admin) olur.'}</p>
+          : 'Hesabınız SOC komandası tərəfindən nəzərdən keçiriləcək.'}</p>
 
       {showForgot && !challenge ? <form onSubmit={event => void sendForgot(event)}>
         <label className="field-label" htmlFor="forgotEmail">E-poçt <span>*</span></label>

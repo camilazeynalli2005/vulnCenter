@@ -109,8 +109,8 @@ authRoutes.post(
     const exists = await pool.query('select id from users where lower(email) = lower($1)', [input.email]);
     if (exists.rowCount) throw new AppError(409, 'Bu e-posta adresi artıq qeydiyyatlıdır.');
 
-    const count = await pool.query('select count(*)::int as n from users');
-    const role: Role = count.rows[0].n === 0 ? 'admin' : 'user';
+    // Admin hesabı kurulum sırasında SQL ilə yaradılır; açıq qeydiyyat heç vaxt admin vermir.
+    const role: Role = 'user';
     const passwordHash = await hashPassword(input.password);
     const verified = !mailEnabled();
 
