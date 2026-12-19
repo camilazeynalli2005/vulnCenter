@@ -1,7 +1,7 @@
-# CyberGuard Hub — Arxitektura və dizayn
+# VulnCENTER — Arxitektura və dizayn
 
 ## Məhsul mahiyyəti
-CyberGuard Hub sistem və layihələrində zəiflik tapan istifadəçiləri həmin tapıntıları təhlükəsiz bildirməyə, SOC analitiklərini isə hesabatları prioritetləşdirib izləməyə birləşdirən təhlükəsizlik əməliyyatları panelidir. Xarakteri: ayıq, etibarlı, aydın.
+VulnCENTER sistem və layihələrində zəiflik tapan istifadəçiləri həmin tapıntıları təhlükəsiz bildirməyə, SOC analitiklərini isə hesabatları prioritetləşdirib izləməyə birləşdirən təhlükəsizlik əməliyyatları panelidir. Xarakteri: ayıq, etibarlı, aydın.
 
 ## Dizayn istiqaməti
 - **Hərəkət:** premium SOC idarəetmə konsolu — yüksək siqnal-səs nisbəti, sıx, amma nəfəs alan məlumat görünüşü.
@@ -41,7 +41,7 @@ Render.com → tək Web Service: dist/ + /api
 - `server/validate.ts` / `server/http.ts`: zod input doğrulaması, hata sınıfı, rate limiting.
 
 ### Veritabanı
-Bağlı Supabase projesi boş olduğu için CyberGuard cədvəlləri standart `public` schema'sındadır: `users`, `reports`, `priorities`, `checks`. RLS açıqdır; uygulama doğrudan Postgres bağlantısı ilə çalışır və yetkisini sunucuda kontrol eder. Migration: `supabase/migrations/20261219000001_cyberguard_schema.sql`.
+Bağlı Supabase projesi boş olduğu için VulnCENTER cədvəlləri standart `public` schema'sındadır: `users`, `reports`, `priorities`, `checks`. RLS açıqdır; uygulama doğrudan Postgres bağlantısı ilə çalışır və yetkisini sunucuda kontrol eder. Migration: `supabase/migrations/20261219000001_cyberguard_schema.sql`.
 
 İlk qeydiyyatdan keçən istifadəçi `admin` rolü alır; sonrakılar `user`.
 

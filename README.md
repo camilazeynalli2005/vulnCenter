@@ -1,4 +1,4 @@
-# CyberGuard Hub
+# VulnCENTER
 
 Zəiflik bildirmə və SOC hesabat idarəetmə paneli — real backend ilə.
 

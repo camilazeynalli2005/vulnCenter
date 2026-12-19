@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: cyberguard-hub
+    name: vulncenter
     runtime: node
     plan: free
     region: frankfurt

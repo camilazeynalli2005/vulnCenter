@@ -30,7 +30,7 @@ app.use((req, _res, next) => {
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'cyberguard-hub' });
+  res.json({ ok: true, service: 'vulncenter' });
 });
 
 app.use('/api/auth', authRoutes);

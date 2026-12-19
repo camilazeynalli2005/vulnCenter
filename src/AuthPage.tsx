@@ -40,7 +40,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   return <div className="auth-screen">
     <div className="auth-card">
-      <div className="auth-brand"><span className="auth-shield">CG</span><span><strong>CyberGuard</strong><small>HUB / SECURITY OPS</small></span></div>
+      <div className="auth-brand"><span className="auth-shield">VC</span><span><strong>VulnCENTER</strong><small>SECURITY OPERATIONS</small></span></div>
       <span className="auth-kicker">{mode === 'login' ? 'TƏHLÜKƏSİZ GİRİŞ' : 'YENİ HESAB'}</span>
       <h1>{mode === 'login' ? 'Komandaya qayıdın' : 'Hesabınızı yaradın'}</h1>
       <p className="auth-description">{mode === 'login' ? 'Hesabatlarınızı və risk vəziyyətini görmək üçün giriş edin.' : 'İlk qeydiyyat edən istifadəçi SOC analitiki (admin) olur.'}</p>

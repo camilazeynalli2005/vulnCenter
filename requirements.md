@@ -1,4 +1,4 @@
-# CyberGuard Hub — Məhsul tələbləri (v2)
+# VulnCENTER — Məhsul tələbləri (v2)
 
 ## İstifadəçi
 - Qeydiyyat və giriş yapılabilir; oturum httpOnly çerezlerde tutulur.
