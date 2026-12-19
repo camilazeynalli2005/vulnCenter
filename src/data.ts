@@ -12,6 +12,21 @@ export interface Report {
   initials: string;
   updated: string;
   description: string;
+  asset?: string;
+  cve?: string;
+  cvss?: number | null;
+  assigneeId?: string | null;
+  dueDate?: string | null;
+  evidence?: string;
+  retestStatus?: string;
+}
+
+export interface ReportComment {
+  id: number;
+  body: string;
+  created_at: string;
+  author: string;
+  initials: string;
 }
 
 export interface TeamUser {
@@ -30,6 +45,8 @@ export interface SafeUser {
   initials: string;
   role: UserRole;
   active: boolean;
+  emailVerified?: boolean;
+  mfaEnabled?: boolean;
 }
 
 export interface HubData {
@@ -45,6 +62,7 @@ export interface ActivityStats {
   current: number;
   previous: number;
   changePercent: number;
+  mttrHours: number;
 }
 
 export const checklistGroups = [

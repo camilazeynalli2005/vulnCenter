@@ -7,17 +7,17 @@ VulnCENTER sistem və layihələrində zəiflik tapan istifadəçiləri həmin t
 - **Hərəkət:** premium SOC idarəetmə konsolu — yüksək siqnal-səs nisbəti, sıx, amma nəfəs alan məlumat görünüşü.
 - **Rəng fəlsəfəsi:** dərin dəniz mavisi və soyuq kömür fonu; qırmızı yalnız kritik risk və əsas əməliyyat üçün; yaşıl/cyan sağlamlıq və canlı vəziyyət üçün.
 - **Maket:** solda daimi naviqasiya, yuxarıda kontekst və rol, mərkəzdə statistik baxış, aşağıda son tapıntılar və checklist. Kiçik ekranda menyu paneli üzərinə çıxır.
-- **Qarşılıqlı əlaqə:** hesabat göndərmə modalı, canlı axtarış və status/risk filtrləri, prioritet keçidi, giriş/qeydiyyat, çıxış.
-- **Animasiya:** qısa 160–220 ms opacity/translate keçidləri; davamlı parıltı yoxdur.
+- **Qarşılıqlı əlaqə:** hesabat göndərmə modalı, canlı axtarış və status/risk filtrləri, prioritet keçidi, giriş/qeydiyyat, çıxış, MFA qurulumu.
 
-## Texniki quruluş (v2 — real backend)
+## Texniki quruluş (v3)
 
 ```
 Tarayıcı (React 19 + Vite)
    └─ RTK Query → /api
         └─ Express + TypeScript
-             ├─ /auth  : qeydiyyat, giriş, çıxış, refresh, mən
-             ├─ /bootstrap, /reports, /checks, /users
+             ├─ /auth  : qeydiyyat, giriş, çıxış, refresh, e-poçt təsdiqi,
+             │           şifrə sıfırlama, isteyə bağlı TOTP MFA
+             ├─ /bootstrap, /reports, /checks, /users, /stats, /reporting
              ├─ /stream: Realtime hadisələri (SSE)
              └─ pg → Supabase Postgres (public schema)
 Render.com → tək Web Service: dist/ + /api
@@ -25,42 +25,46 @@ Render.com → tək Web Service: dist/ + /api
 
 ### Frontend
 - `src/main.tsx`: React root, Redux Provider, BrowserRouter.
-- `src/App.tsx`: bütün ekranlar və marşrutlar. Rol artıq demo dəyişdiricisi deyil — serverdən (`/auth/me`) gəlir.
-- `src/AuthPage.tsx`: giriş və qeydiyyat ekranları.
+- `src/App.tsx`: bütün ekranlar və marşrutlar. Rol serverdən (`/auth/me`) gəlir.
+- `src/LandingPage.tsx`: ictimai tanıtım səhifəsi (`/`).
+- `src/AuthPage.tsx`, `VerifyPage.tsx`, `ResetPage.tsx`: giriş, qeydiyyat, təsdiq və şifrə yeniləmə.
+- `src/SecurityPage.tsx`: MFA qurulumu və şifrə qaydaları.
+- `src/AuditPage.tsx`: audit qeydləri.
 - `src/store.ts`: `fetchBaseQuery` üzərində RTK Query API; access token bitdikdə refresh cookie'si ilə təkrar cəhd.
-- `src/data.ts`: tiplər və checklist qrupları. Artıq `localStorage` yoxdur.
-- `src/index.css`: dark SOC dizaynı, responsive kırılımlar, auth ekranı.
+- `src/data.ts`: tiplər və checklist qrupları. `localStorage` yoxdur.
+- `src/ui.tsx`: ümumi `PageHeading`.
 
 ### Backend
 - `server/index.ts`: DB yoxlaması, realtime başladılması, HTTP server.
 - `server/app.ts`: Express tətbiqi, çerez oxuma, SPA static serving, xəta işləyicisi.
-- `server/auth.ts`: `scrypt` ilə şifre hash'i, JWT imzalama/doğrulama, `httpOnly` + `SameSite=Lax` çerez poet.
-- `server/middleware.ts`: `requireAuth`, `requireAdmin` — yetkilendirme sunucuda yapılır.
-- `server/routes/*`: auth, bootstrap, reports, checks, users.
-- `server/realtime.ts`: Supabase `postgres_changes` aboneliyi → SSE (`/api/stream`) → RTK Query tag invalidasiyası.
-- `server/validate.ts` / `server/http.ts`: zod input doğrulaması, hata sınıfı, rate limiting.
+- `server/auth.ts`: `scrypt` ilə şifrə hash'i, JWT, `httpOnly` + `SameSite=Lax` çerez.
+- `server/middleware.ts`: `requireAuth`, `requireAdmin` — icazə serverdə yoxlanılır.
+- `server/mail.ts`, `server/notify.ts`, `server/mfa.ts`: e-poçt, Slack/Jira bildirimləri, TOTP.
+- `server/audit.ts`: audit qeydi.
+- `server/routes/*`: auth, bootstrap, reports, checks, users, stats, reporting.
+- `server/realtime.ts`: Supabase `postgres_changes` aboneliyi → SSE.
 
 ### Veritabanı
-Bağlı Supabase projesi boş olduğu için VulnCENTER cədvəlləri standart `public` schema'sındadır: `users`, `reports`, `priorities`, `checks`. RLS açıqdır; uygulama doğrudan Postgres bağlantısı ilə çalışır və yetkisini sunucuda kontrol eder. Migration: `supabase/migrations/20261219000001_cyberguard_schema.sql`.
+Cədvəllər `public` schema'sındadır: `users`, `reports`, `priorities`, `checks`, `email_tokens`, `audit_log`, `comments`, `status_history`, `saved_views`. RLS açıqdır; uygulama doğrudan Postgres bağlantısı ilə çalışır və icazəni serverdə kontrol edir. Migration'lar `supabase/migrations/` altında.
 
 İlk qeydiyyatdan keçən istifadəçi `admin` rolü alır; sonrakılar `user`.
 
 ### Təhlükəsizlik
-- Şifreler düz metinde saklanmaz (`scrypt` + random salt).
-- JWT access (15 dk) və refresh (30 gün) yalnızca `httpOnly` çerezde; JS tarafından okunamaz.
-- Rol kontrolü sunucuda; admin endpoint'leri `requireAdmin` ile korunur.
-- Tüm girdiler zod ile doğrulanır; auth endpoint'lerinde rate limit var.
-- SQL parametrik olarak yazılır; RLS ikinci savunma katmanıdır.
-- `.env` git tarafından yok sayılır; sırlar sohbete yazılmaz.
+- Şifrələr düz mətn saxlanılmır (`scrypt` + random salt), 12 simvol və mürəkkəblik qaydası var.
+- JWT access (15 dk) və refresh (30 gün) yalnız `httpOnly` çerezindədir.
+- Rol və icazə server tərəfində yoxlanılır; admin endpoint'leri qorunur.
+- E-poçt təsdiqi, şifrə sıfırlama token-ləri, isteyə bağlı TOTP MFA.
+- Girdilər zod ilə doğrulanır; auth endpoint'lerində rate limit var.
+- `.env` git tərəfindən göz ardı edilir; sırlar sohbete yazılmır.
 
-### İşletme
+### İşlətmə
 ```bash
 pnpm install
-# .env dosyasına DATABASE_URL (session pooler + şifre) ve SUPABASE_SERVICE_ROLE_KEY eklenir
+# .env: DATABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SMTP_*, JIRA_* dəyərləri
 pnpm dev        # web :3000, api :3001 (Vite /api proxy)
 pnpm build      # tsc + vite build + esbuild server
-pnpm start      # üretim: tek süreç hem dist/ hem /api
+pnpm start      # istehsal: tək proses həm dist/ həm /api
 pnpm test
 ```
 
-Deploy: `render.yaml` — tek Render Web Service, `healthCheckPath: /api/health`.
+Deploy: `render.yaml` — tək Render Web Service, `healthCheckPath: /api/health`.

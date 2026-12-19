@@ -22,17 +22,21 @@ declare global {
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const claims = verifyToken(req.cookies?.[COOKIE.access], env.JWT_SECRET);
   if (!claims) {
-    res.status(401).json({ error: 'Giriş gerekli.' });
+    res.status(401).json({ error: 'Giriş tələb olunur.' });
     return;
   }
   try {
     const { rows } = await pool.query(
-      'select id, name, initials, role, active from users where id = $1',
+      'select id, name, initials, role, active, email_verified from users where id = $1',
       [claims.id],
     );
     const user = rows[0];
     if (!user || !user.active) {
-      res.status(401).json({ error: 'Hesap aktif değil.' });
+      res.status(401).json({ error: 'Hesap aktiv deyil.' });
+      return;
+    }
+    if (!user.email_verified) {
+      res.status(403).json({ error: 'E-poçt təsdiqlənməyib.' });
       return;
     }
     req.authUser = { id: user.id, name: user.name, initials: user.initials, role: user.role };
@@ -44,7 +48,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   if (req.authUser?.role !== 'admin') {
-    res.status(403).json({ error: 'Bu işlem için admin yetkisi gerekli.' });
+    res.status(403).json({ error: 'Bu əməliyyat üçün admin icazəsi tələb olunur.' });
     return;
   }
   next();

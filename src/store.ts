@@ -1,6 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { ActivityStats, HubData, Report, ReportStatus, SafeUser, TeamUser, UserRole } from './data';
+import type { ActivityStats, HubData, Report, ReportComment, ReportStatus, SafeUser, TeamUser, UserRole } from './data';
 
 interface LoginInput {
   email: string;
@@ -12,6 +12,12 @@ interface RegisterInput extends LoginInput {
 }
 
 type NewReport = Pick<Report, 'title' | 'category' | 'severity' | 'description'>;
+
+export interface LoginResult {
+  user?: SafeUser;
+  mfaRequired?: boolean;
+  token?: string;
+}
 
 const rawBaseQuery = fetchBaseQuery({ baseUrl: '/api', credentials: 'include' });
 
@@ -48,7 +54,7 @@ export const cyberGuardApi = createApi({
       query: () => '/stats/activity',
       providesTags: ['HubData'],
     }),
-    login: builder.mutation<{ user: SafeUser }, LoginInput>({
+    login: builder.mutation<LoginResult, LoginInput>({
       query: body => ({ url: '/auth/login', method: 'POST', body }),
       invalidatesTags: ['HubData', 'Me'],
     }),
@@ -58,6 +64,32 @@ export const cyberGuardApi = createApi({
     }),
     logout: builder.mutation<{ ok: boolean }, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
+      invalidatesTags: ['HubData', 'Me'],
+    }),
+    verifyEmail: builder.query<{ ok: boolean }, string>({
+      query: token => `/auth/verify?token=${encodeURIComponent(token)}`,
+    }),
+    resendVerification: builder.mutation<{ ok: boolean }, string>({
+      query: email => ({ url: '/auth/resend-verification', method: 'POST', body: { email } }),
+    }),
+    forgotPassword: builder.mutation<{ ok: boolean }, string>({
+      query: email => ({ url: '/auth/forgot', method: 'POST', body: { email } }),
+    }),
+    resetPassword: builder.mutation<{ ok: boolean }, { token: string; password: string }>({
+      query: body => ({ url: '/auth/reset', method: 'POST', body }),
+    }),
+    mfaSetup: builder.mutation<{ secret: string; uri: string; qr: string }, void>({
+      query: () => ({ url: '/auth/mfa/setup', method: 'POST' }),
+    }),
+    mfaEnable: builder.mutation<{ ok: boolean }, string>({
+      query: code => ({ url: '/auth/mfa/enable', method: 'POST', body: { code } }),
+    }),
+    mfaDisable: builder.mutation<{ ok: boolean }, string>({
+      query: code => ({ url: '/auth/mfa/disable', method: 'POST', body: { code } }),
+      invalidatesTags: ['Me'],
+    }),
+    mfaVerify: builder.mutation<{ user: SafeUser }, { token: string; code: string }>({
+      query: body => ({ url: '/auth/mfa/verify', method: 'POST', body }),
       invalidatesTags: ['HubData', 'Me'],
     }),
     createReport: builder.mutation<{ report: Report }, NewReport>({
@@ -71,6 +103,42 @@ export const cyberGuardApi = createApi({
     togglePriority: builder.mutation<{ priority: string[] }, string>({
       query: id => ({ url: `/reports/${encodeURIComponent(id)}/priority`, method: 'POST' }),
       invalidatesTags: ['HubData'],
+    }),
+    updateReportDetails: builder.mutation<{ report: Report }, { id: string; body: Record<string, unknown> }>({
+      query: ({ id, body }) => ({ url: `/reports/${encodeURIComponent(id)}/details`, method: 'PATCH', body }),
+      invalidatesTags: ['HubData'],
+    }),
+    getComments: builder.query<{ comments: ReportComment[] }, string>({
+      query: id => `/reports/${encodeURIComponent(id)}/comments`,
+      providesTags: ['HubData'],
+    }),
+    addComment: builder.mutation<{ comment: ReportComment }, { id: string; body: string }>({
+      query: ({ id, body }) => ({ url: `/reports/${encodeURIComponent(id)}/comments`, method: 'POST', body: { body } }),
+      invalidatesTags: ['HubData'],
+    }),
+    retest: builder.mutation<{ report: Report }, { id: string; passed: boolean }>({
+      query: ({ id, passed }) => ({ url: `/reports/${encodeURIComponent(id)}/retest`, method: 'POST', body: { passed } }),
+      invalidatesTags: ['HubData'],
+    }),
+    bulkUpdate: builder.mutation<{ updated: number }, { ids: string[]; status?: string; priority?: boolean }>({
+      query: body => ({ url: '/reporting/bulk', method: 'POST', body }),
+      invalidatesTags: ['HubData'],
+    }),
+    getViews: builder.query<{ views: Array<{ id: number; name: string; filters: Record<string, string> }> }, void>({
+      query: () => '/reporting/views',
+      providesTags: ['HubData'],
+    }),
+    saveView: builder.mutation<{ view: { id: number; name: string } }, { name: string; filters: Record<string, string> }>({
+      query: body => ({ url: '/reporting/views', method: 'POST', body }),
+      invalidatesTags: ['HubData'],
+    }),
+    deleteView: builder.mutation<{ ok: boolean }, number>({
+      query: id => ({ url: `/reporting/views/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['HubData'],
+    }),
+    getAudit: builder.query<{ entries: Array<{ id: number; action: string; entity: string | null; entity_id: string | null; detail: unknown; created_at: string; actor: string | null }> }, void>({
+      query: () => '/reporting/audit',
+      providesTags: ['HubData'],
     }),
     setCheck: builder.mutation<{ ok: boolean }, { key: string; checked: boolean }>({
       query: ({ key, checked }) => ({ url: `/checks/${encodeURIComponent(key)}`, method: 'PUT', body: { checked } }),
@@ -113,9 +181,26 @@ export const {
   useLoginMutation,
   useRegisterMutation,
   useLogoutMutation,
+  useVerifyEmailQuery,
+  useResendVerificationMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useMfaSetupMutation,
+  useMfaEnableMutation,
+  useMfaDisableMutation,
+  useMfaVerifyMutation,
   useCreateReportMutation,
   useUpdateStatusMutation,
   useTogglePriorityMutation,
+  useUpdateReportDetailsMutation,
+  useGetCommentsQuery,
+  useAddCommentMutation,
+  useRetestMutation,
+  useBulkUpdateMutation,
+  useGetViewsQuery,
+  useSaveViewMutation,
+  useDeleteViewMutation,
+  useGetAuditQuery,
   useSetCheckMutation,
   useToggleUserMutation,
 } = cyberGuardApi;

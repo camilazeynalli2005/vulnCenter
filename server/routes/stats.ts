@@ -44,6 +44,18 @@ statsRoutes.get(
       ? Math.round(((current - previous) / previous) * 100)
       : current > 0 ? 100 : 0;
 
-    res.json({ days, current, previous, changePercent });
+    let mttrHours = 0;
+    try {
+      const mttrRows = await pool.query(
+        `select avg(extract(epoch from (h.created_at - r.created_at)) / 3600)::int as hours
+         from status_history h join reports r on r.id = h.report_id
+         where h.to_status = 'Həll edildi'`,
+      );
+      mttrHours = mttrRows.rows[0]?.hours ?? 0;
+    } catch {
+      // status_history hələ yoxdursa pano yenə də işləyir.
+    }
+
+    res.json({ days, current, previous, changePercent, mttrHours });
   }),
 );

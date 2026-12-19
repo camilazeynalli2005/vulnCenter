@@ -13,8 +13,12 @@ bootstrapRoutes.get(
     const isAdmin = user.role === 'admin';
 
     const reportQuery = isAdmin
-      ? 'select id, title, category, severity, status, owner, initials, updated, description from reports order by id desc'
-      : 'select id, title, category, severity, status, owner, initials, updated, description from reports where user_id = $1 order by id desc';
+      ? `select id, title, category, severity, status, owner, initials, updated, description,
+                asset, cve, cvss, assignee_id, due_date, evidence, retest_status
+         from reports order by id desc`
+      : `select id, title, category, severity, status, owner, initials, updated, description,
+                asset, cve, cvss, assignee_id, due_date, evidence, retest_status
+         from reports where user_id = $1 order by id desc`;
     const reports = (await pool.query(reportQuery, isAdmin ? [] : [user.id])).rows;
 
     const priority = (await pool.query('select report_id from priorities')).rows.map(

@@ -1,10 +1,24 @@
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
+import { logAudit } from '../audit';
 import { pool } from '../db';
-import { AppError, asyncHandler, parseOrThrow, reportSchema, statusSchema } from '../http';
+import {
+  AppError,
+  asyncHandler,
+  commentSchema,
+  detailsSchema,
+  parseOrThrow,
+  reportSchema,
+  retestSchema,
+  statusSchema,
+} from '../http';
 import { requireAdmin } from '../middleware';
+import { notifyReportChange, syncJira } from '../notify';
 
 export const reportRoutes = Router();
+
+const REPORT_COLUMNS = `id, title, category, severity, status, owner, initials, updated, description,
+  asset, cve, cvss, assignee_id, due_date, evidence, retest_status`;
 
 reportRoutes.get(
   '/',
@@ -12,8 +26,8 @@ reportRoutes.get(
     const user = req.authUser!;
     const isAdmin = user.role === 'admin';
     const query = isAdmin
-      ? 'select * from reports order by id desc'
-      : 'select * from reports where user_id = $1 order by id desc';
+      ? `select ${REPORT_COLUMNS} from reports order by id desc`
+      : `select ${REPORT_COLUMNS} from reports where user_id = $1 order by id desc`;
     const { rows } = await pool.query(query, isAdmin ? [] : [user.id]);
     res.json({ reports: rows });
   }),
@@ -27,11 +41,15 @@ reportRoutes.post(
     const id = `CG-${new Date().getFullYear()}-${randomBytes(3).toString('hex').toUpperCase()}`;
     const { rows } = await pool.query(
       `insert into reports
-         (id, title, category, severity, status, owner, initials, updated, description, user_id)
-       values ($1, $2, $3, $4, 'Açıq', $5, $6, 'İndi', $7, $8)
-       returning *`,
-      [id, input.title, input.category, input.severity, user.name, user.initials, input.description, user.id],
+         (id, title, category, severity, status, owner, initials, updated, description,
+          asset, cve, cvss, due_date, user_id)
+       values ($1, $2, $3, $4, 'Açıq', $5, $6, 'İndi', $7, $8, $9, $10, $11, $12)
+       returning ${REPORT_COLUMNS}`,
+      [id, input.title, input.category, input.severity, user.name, user.initials, input.description,
+        input.asset, input.cve, input.cvss, input.dueDate || null, user.id],
     );
+    await logAudit(user.id, 'report_created', 'reports', id, { severity: input.severity });
+    void syncJira(id);
     res.status(201).json({ report: rows[0] });
   }),
 );
@@ -41,11 +59,89 @@ reportRoutes.patch(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const input = parseOrThrow(statusSchema, req.body);
+    const before = await pool.query('select status from reports where id = $1', [req.params.id]);
+    if (!before.rowCount) throw new AppError(404, 'Hesabat tapılmadı.');
     const { rows } = await pool.query(
       "update reports set status = $1, updated = 'İndi' where id = $2 returning *",
       [input.status, req.params.id],
     );
+    await pool.query(
+      'insert into status_history (report_id, user_id, from_status, to_status) values ($1,$2,$3,$4)',
+      [req.params.id, req.authUser!.id, before.rows[0].status, input.status],
+    );
+    await logAudit(req.authUser!.id, 'status_changed', 'reports', req.params.id, { from: before.rows[0].status, to: input.status });
+    void notifyReportChange(req.params.id, `Status dəyişildi: ${input.status}`);
+    res.json({ report: rows[0] });
+  }),
+);
+
+reportRoutes.patch(
+  '/:id/details',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const input = parseOrThrow(detailsSchema, req.body);
+    const { rows } = await pool.query(
+      `update reports set
+         asset = $1, cve = $2, cvss = $3, due_date = $4, assignee_id = $5,
+         evidence = $6, retest_status = $7, updated = 'İndi'
+       where id = $8 returning ${REPORT_COLUMNS}`,
+      [input.asset, input.cve, input.cvss, input.dueDate || null, input.assigneeId || null,
+        input.evidence, input.retestStatus, req.params.id],
+    );
     if (!rows.length) throw new AppError(404, 'Hesabat tapılmadı.');
+    await logAudit(req.authUser!.id, 'report_details', 'reports', req.params.id);
+    res.json({ report: rows[0] });
+  }),
+);
+
+reportRoutes.get(
+  '/:id/comments',
+  asyncHandler(async (req, res) => {
+    const { rows } = await pool.query(
+      `select c.id, c.body, c.created_at, u.name as author, u.initials
+       from comments c join users u on u.id = c.user_id
+       where c.report_id = $1 order by c.created_at`,
+      [req.params.id],
+    );
+    res.json({ comments: rows });
+  }),
+);
+
+reportRoutes.post(
+  '/:id/comments',
+  asyncHandler(async (req, res) => {
+    const input = parseOrThrow(commentSchema, req.body);
+    const exists = await pool.query('select id from reports where id = $1', [req.params.id]);
+    if (!exists.rowCount) throw new AppError(404, 'Hesabat tapılmadı.');
+    const { rows } = await pool.query(
+      `insert into comments (report_id, user_id, body) values ($1,$2,$3)
+       returning id, body, created_at`,
+      [req.params.id, req.authUser!.id, input.body],
+    );
+    await logAudit(req.authUser!.id, 'comment_added', 'reports', req.params.id);
+    res.status(201).json({ comment: rows[0] });
+  }),
+);
+
+reportRoutes.post(
+  '/:id/retest',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const input = parseOrThrow(retestSchema, req.body);
+    const { rows } = await pool.query(
+      `update reports set retest_status = $1,
+         status = case when $2 then 'Həll edildi' else 'Araşdırılır' end,
+         updated = 'İndi'
+       where id = $3 returning ${REPORT_COLUMNS}`,
+      [input.passed ? 'Təsdiqləndi' : 'Uğursuz', input.passed, req.params.id],
+    );
+    if (!rows.length) throw new AppError(404, 'Hesabat tapılmadı.');
+    await pool.query(
+      'insert into status_history (report_id, user_id, from_status, to_status) values ($1,$2,$3,$4)',
+      [req.params.id, req.authUser!.id, 'Yenidən yoxlama', rows[0].status],
+    );
+    await logAudit(req.authUser!.id, 'retest', 'reports', req.params.id, { passed: input.passed });
+    void notifyReportChange(req.params.id, 'Yenidən yoxlama tamamlandı');
     res.json({ report: rows[0] });
   }),
 );
@@ -63,6 +159,7 @@ reportRoutes.post(
     } else {
       await pool.query('insert into priorities (report_id) values ($1)', [req.params.id]);
     }
+    await logAudit(req.authUser!.id, 'priority_toggled', 'reports', req.params.id);
 
     const priority = (await pool.query('select report_id from priorities order by report_id')).rows.map(
       (row: { report_id: string }) => row.report_id,

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { logAudit } from '../audit';
 import { pool } from '../db';
 import { AppError, asyncHandler } from '../http';
 
@@ -28,6 +29,7 @@ userRoutes.patch(
       [req.params.id],
     );
     if (!rows.length) throw new AppError(404, 'İstifadəçi tapılmadı.');
+    await logAudit(req.authUser!.id, 'user_toggled', 'users', req.params.id, { active: rows[0].active });
     res.json({ user: rows[0] });
   }),
 );
