@@ -18,7 +18,8 @@ import { userRoutes } from './routes/users';
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '64kb' }));
+// Avatar data URL'ları base64 olduğu üçün 2 MB şəkil ~2,7 MB yer tutur.
+app.use(express.json({ limit: '4mb' }));
 
 // Çerezləri sadə şəkildə oxuyur (əlavə paketə ehtiyac yoxdur).
 app.use((req, _res, next) => {
@@ -68,6 +69,10 @@ if (existsSync(clientDir)) {
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof AppError) {
     res.status(error.status).json({ error: error.message });
+    return;
+  }
+  if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.too.large') {
+    res.status(413).json({ error: 'Şəkil çox böyükdür. Maksimum 2 MB.' });
     return;
   }
   console.error('[api] gözlənilməz xəta:', error);
