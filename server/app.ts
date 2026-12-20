@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { pool } from './db';
 import { AppError } from './http';
 import { requireAdmin, requireAuth } from './middleware';
 import { sseHandler } from './realtime';
@@ -33,6 +34,16 @@ app.use((req, _res, next) => {
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'vulncenter' });
+});
+
+// Render health check-i üçün: proses sağlam, amma veritabanı sıradan çıxarsa 503.
+app.get('/api/ready', async (_req, res) => {
+  try {
+    await pool.query('select 1');
+    res.json({ ready: true });
+  } catch {
+    res.status(503).json({ ready: false });
+  }
 });
 
 app.use('/api/auth', authRoutes);

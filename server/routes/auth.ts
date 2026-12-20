@@ -163,9 +163,13 @@ authRoutes.post(
 );
 
 authRoutes.post('/logout', asyncHandler(async (req, res) => {
-  if (req.authUser) {
-    await pool.query('update users set refresh_hash = null where id = $1', [req.authUser.id]);
-    await logAudit(req.authUser.id, 'logout', 'users', req.authUser.id);
+  // Access token bitmiş olsa belə refresh çerezi serverdə etibarsızlaşdırılmalıdır.
+  const refresh = req.cookies?.[COOKIE.refresh];
+  const claims = verifyToken(refresh, env.JWT_SECRET);
+  const userId = claims?.id ?? req.authUser?.id;
+  if (userId) {
+    await pool.query('update users set refresh_hash = null where id = $1', [userId]);
+    await logAudit(userId, 'logout', 'users', userId);
   }
   clearCookies(res, env.NODE_ENV === 'production');
   res.json({ ok: true });

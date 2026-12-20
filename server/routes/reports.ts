@@ -14,6 +14,7 @@ import {
 } from '../http';
 import { requireAdmin } from '../middleware';
 import { notifyReportChange, syncJira } from '../notify';
+import { requireReportAccess } from '../permissions';
 import { slaStatus } from '../sla';
 
 export const reportRoutes = Router();
@@ -106,6 +107,7 @@ reportRoutes.patch(
 
 reportRoutes.get(
   '/:id/comments',
+  requireReportAccess,
   asyncHandler(async (req, res) => {
     const { rows } = await pool.query(
       `select c.id, c.body, c.created_at, u.name as author, u.initials
@@ -119,6 +121,7 @@ reportRoutes.get(
 
 reportRoutes.post(
   '/:id/comments',
+  requireReportAccess,
   asyncHandler(async (req, res) => {
     const input = parseOrThrow(commentSchema, req.body);
     const exists = await pool.query('select id from reports where id = $1', [req.params.id]);

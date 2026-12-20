@@ -10,12 +10,17 @@ function dateKey(date: Date): string {
 
 statsRoutes.get(
   '/activity',
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const user = req.authUser!;
+    const isAdmin = user.role === 'admin';
+    const ownership = isAdmin ? '' : ' and user_id = $1';
+    const params = isAdmin ? [] : [user.id];
     const { rows } = await pool.query(
       `select date_trunc('day', created_at)::date as day, count(*)::int as count
        from reports
-       where created_at >= (current_date - interval '13 days')
+       where created_at >= (current_date - interval '13 days')${ownership}
        group by 1`,
+      params,
     );
 
     const byDay = new Map<string, number>();
@@ -49,7 +54,8 @@ statsRoutes.get(
       const mttrRows = await pool.query(
         `select avg(extract(epoch from (h.created_at - r.created_at)) / 3600)::int as hours
          from status_history h join reports r on r.id = h.report_id
-         where h.to_status = 'Həll edildi'`,
+         where h.to_status = 'Həll edildi'${ownership}`,
+        params,
       );
       mttrHours = mttrRows.rows[0]?.hours ?? 0;
     } catch {

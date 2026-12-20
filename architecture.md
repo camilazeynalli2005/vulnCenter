@@ -47,7 +47,7 @@ Render.com → tək Web Service: dist/ + /api
 ### Veritabanı
 Cədvəllər `public` schema'sındadır: `users`, `reports`, `priorities`, `checks`, `email_tokens`, `audit_log`, `comments`, `status_history`, `saved_views`. RLS açıqdır; uygulama doğrudan Postgres bağlantısı ilə çalışır və icazəni serverdə kontrol edir. Migration'lar `supabase/migrations/` altında.
 
-İlk qeydiyyatdan keçən istifadəçi `admin` rolü alır; sonrakılar `user`.
+Açıq qeydiyyat həmişə `user` rolü yaradır. Admin hesabı Supabase SQL Editor vasitəsilə `role = 'admin'` və scrypt hash'i ilə yaradılır.
 
 ### Təhlükəsizlik
 - Şifrələr düz mətn saxlanılmır (`scrypt` + random salt), 12 simvol və mürəkkəblik qaydası var.
@@ -56,6 +56,7 @@ Cədvəllər `public` schema'sındadır: `users`, `reports`, `priorities`, `chec
 - E-poçt təsdiqi, şifrə sıfırlama token-ləri, isteyə bağlı TOTP MFA.
 - Girdilər zod ilə doğrulanır; auth endpoint'lerində rate limit var.
 - `.env` git tərəfindən göz ardı edilir; sırlar sohbete yazılmır.
+- Bilinən istisna: Render mühitində Supabase sertifikat zənciri doğrulanamadığı üçün `rejectUnauthorized: false` istifadə olunur; TLS şifrələməsi qalır, CA pinleme gələcək iş olaraq qeyd edilir.
 
 ### İşlətmə
 ```bash

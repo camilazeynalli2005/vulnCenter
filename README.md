@@ -7,7 +7,7 @@ Zəiflik bildirimi və SOC hesabat idarəetmə paneli — real backend ilə.
 - Giriş/qeydiyyat var: şifrələr `scrypt` ilə hash'lanır, oturum `httpOnly` çerezində tutulur.
 - E-poçt təsdiqi, şifrə sıfırlama və isteyə bağlı TOTP MFA var.
 - Rol (admin / user) serverdən gəlir; demo rol düğmesi kaldırıldı.
-- İlk qeydiyyatdan keçən istifadəçi **admin** olur; sonrakılar **user**.
+- Açıq qeydiyyat heç vaxt admin yetkisi vermir; yeni hesablar **user** rolündə açılır. İlk admin Supabase SQL Editor ilə yaradılır (aşağıya bax).
 - Hesabatlarda varlıq, CVE/CVSS, son tarix, atama, şərh, düzəltmə sübutu və yenidən yoxlama var.
 - Dəyişikliklər Supabase Realtime → SSE üzərindən digər açıq ekranlara canlı gəlir.
 - CSV/PDF ixracı, saxlanılmış görünümlər, toplu əməliyyat və audit qeydləri var.
@@ -44,6 +44,21 @@ Tək Node prosesi həm hazır frontend'i (`dist/`), həm də API-ni sunur. `rend
 - Sağlamlıq yoxlaması: `/api/health`
 - `DATABASE_URL`, `JWT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_*`, `SLACK_WEBHOOK_URL`, `JIRA_*` mühit dəyişəni olaraq girilir.
 
+## İlk admin hesabının yaradılması
+
+Açıq qeydiyyat yalnız `user` yaradır. Admin yaratmaq üçün:
+
+1. Şifrə hash'ini yerli terminaldə alın (şifrə ekranda görünməz):
+```bash
+read -rs -p "Admin şifrəsi: " PW; echo; node -e "const c=require('crypto');const s=c.randomBytes(16).toString('hex');const h=c.scryptSync(process.argv[1],s,64).toString('hex');console.log('scrypt:'+s+':'+h)" "$PW"; unset PW
+```
+2. Supabase SQL Editor-da çalıştırın:
+```sql
+insert into public.users (name, email, password_hash, role, initials, email_verified, active)
+values ('Ad Soyad', 'admin@example.com', 'scrypt:...', 'admin', 'AS', true, true);
+```
+3. Həmin hesabla giriş edin. Admin məlumatlarını açıq repository-yə və ya hesabata yazmayın.
+
 ## Test
 
 ```bash
@@ -52,4 +67,6 @@ pnpm test
 
 ## Veritabanı
 
-Migration'lar: `supabase/migrations/` altında — `users`, `reports`, `priorities`, `checks`, `email_tokens`, `audit_log`, `comments`, `status_history`, `saved_views`. RLS açıqdır.
+Migration'lar: `supabase/migrations/` altında — `users`, `reports`, `priorities`, `checks`, `email_tokens`, `audit_log`, `comments`, `status_history`, `saved_views`, `teams`. RLS açıqdır.
+
+Bilinən istisna: `server/db.ts` içində `rejectUnauthorized: false` Render mühitində Supabase sertifikat zəncirinin doğrulanamaması səbəbindən qalır. Bağlantı TLS ilə şifrələnir; gələcəkdə CA sertifikatı env vasitəsilə pinlənərsə doğrulama açıla bilər.
