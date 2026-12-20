@@ -17,7 +17,7 @@ Tarayıcı (React 19 + Vite)
         └─ Express + TypeScript
              ├─ /auth  : qeydiyyat, giriş, çıxış, refresh, e-poçt təsdiqi,
              │           şifrə sıfırlama, isteyə bağlı TOTP MFA
-             ├─ /bootstrap, /reports, /checks, /users, /stats, /reporting
+             ├─ /bootstrap, /reports, /checks, /users, /teams, /profile, /stats, /reporting
              ├─ /stream: Realtime hadisələri (SSE)
              └─ pg → Supabase Postgres (public schema)
 Render.com → tək Web Service: dist/ + /api
@@ -28,7 +28,8 @@ Render.com → tək Web Service: dist/ + /api
 - `src/App.tsx`: bütün ekranlar və marşrutlar. Rol serverdən (`/auth/me`) gəlir.
 - `src/LandingPage.tsx`: ictimai tanıtım səhifəsi (`/`).
 - `src/AuthPage.tsx`, `VerifyPage.tsx`, `ResetPage.tsx`: giriş, qeydiyyat, təsdiq və şifrə yeniləmə.
-- `src/SecurityPage.tsx`: MFA qurulumu və şifrə qaydaları.
+- `src/ProfilePage.tsx`: profil məlumatları, avatar, MFA qurulumu və şifrə dəyişikliyi (`SecurityPanel`).
+- `src/ChecklistPanel.tsx`: gündəlik təhlükəsizlik siyahısı (`/app/checklist` və panel içində).
 - `src/AuditPage.tsx`: audit qeydləri.
 - `src/store.ts`: `fetchBaseQuery` üzərində RTK Query API; access token bitdikdə refresh cookie'si ilə təkrar cəhd.
 - `src/data.ts`: tiplər və checklist qrupları. `localStorage` yoxdur.
@@ -45,7 +46,7 @@ Render.com → tək Web Service: dist/ + /api
 - `server/realtime.ts`: Supabase `postgres_changes` aboneliyi → SSE.
 
 ### Veritabanı
-Cədvəllər `public` schema'sındadır: `users`, `reports`, `priorities`, `checks`, `email_tokens`, `audit_log`, `comments`, `status_history`, `saved_views`. RLS açıqdır; uygulama doğrudan Postgres bağlantısı ilə çalışır və icazəni serverdə kontrol edir. Migration'lar `supabase/migrations/` altında.
+Cədvəllər `public` schema'sındadır: `users`, `reports`, `priorities`, `checks`, `email_tokens`, `audit_log`, `comments`, `status_history`, `saved_views`, `teams`. RLS açıqdır; uygulama doğrudan Postgres bağlantısı ilə çalışır və icazəni serverdə kontrol edir. Migration'lar `supabase/migrations/` altında.
 
 Açıq qeydiyyat həmişə `user` rolü yaradır. Admin hesabı Supabase SQL Editor vasitəsilə `role = 'admin'` və scrypt hash'i ilə yaradılır.
 
@@ -68,4 +69,6 @@ pnpm start      # istehsal: tək proses həm dist/ həm /api
 pnpm test
 ```
 
-Deploy: `render.yaml` — tək Render Web Service, `healthCheckPath: /api/health`.
+Deploy: `render.yaml` — tək Render Web Service, `healthCheckPath: /api/ready` (DB yoxlaması). `/api/health` yalnız prosesin sağlamlığını göstərir.
+
+Qeyd: Vercel ayrı frontend deploy'u yoxdur (tək Render qəbul edildi). Son tarix və admin giriş məlumatları təhvil prosesində ayrıca razılaşdırılır.

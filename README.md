@@ -22,14 +22,23 @@ pnpm dev
 Arayüz: http://localhost:3000, API: http://localhost:3001 (Vite `/api` sorğularını yönləndirir).
 
 ### `.env` tənzimləri
-`.env` faylı yaradıldı. İki sahəni sen doldurmalısan (dəyərləri mənə yazma):
+`.env` faylı yaradıldı. Aşağıdakı sahələri sen doldurmalısan (dəyərləri mənə yazma):
 
 1. `DATABASE_URL` — session pooler bağlantı ünvanı + veritabanı şifrəsi:
    https://supabase.com/dashboard/project/gdqyeoavueuskzsiwwei/database/settings
 2. `SUPABASE_SERVICE_ROLE_KEY` — canlı yeniləmə üçün:
    https://supabase.com/dashboard/project/gdqyeoavueuskzsiwwei/settings/api-keys
 
-`JWT_SECRET` artıq yaradıldı və fayldadır. E-poçt axışları üçün `SMTP_*` dəyərlərini doldur; boş qalarsa doğrulama pasif olur. Boş `SUPABASE_SERVICE_ROLE_KEY` canlı yeniləməni bağlı saxlayar, qalan hər şey işləyir.
+`JWT_SECRET` artıq yaradıldı və fayldadır.
+
+Digər tənzimlər (hamısı opsional):
+- `APP_URL` — doğrulama və şifrə sıfırlama linkləri üçün (Render'da `https://vulncenter.onrender.com`).
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — e-poçt doğrulama və şifrə sıfırlama üçün; boş qalarsa bu axışlar pasif olur.
+- `SLACK_WEBHOOK_URL`, `JIRA_*` — bildirim və entegrasiya üçün.
+
+Boş `SUPABASE_SERVICE_ROLE_KEY` canlı yeniləməni və avatar yüklemesini bağlı saxlayar; qalan hər şey işləyir.
+
+İstehsalda `NODE_ENV=production` olmalı; əks halda çerez `secure` olmur.
 
 ## İstehsal / Render
 
@@ -41,7 +50,7 @@ pnpm start
 Tək Node prosesi həm hazır frontend'i (`dist/`), həm də API-ni sunur. `render.yaml` Render.com üçün hazırdır:
 - Build: `pnpm install --frozen-lockfile && pnpm build`
 - Start: `pnpm start`
-- Sağlamlıq yoxlaması: `/api/health`
+- Sağlamlıq yoxlaması: `/api/ready` (DB sorğusu ilə); `/api/health` yalnız proses üçün.
 - `DATABASE_URL`, `JWT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_*`, `SLACK_WEBHOOK_URL`, `JIRA_*` mühit dəyişəni olaraq girilir.
 
 ## İlk admin hesabının yaradılması

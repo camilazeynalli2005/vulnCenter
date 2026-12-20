@@ -33,3 +33,9 @@ pnpm test
 
 ## Qeyd
 Admin giriş məlumatları bu sənəddə və GitHub-da saxlanılmır; müəllimə təhlükəsiz kanalla ayrıca ötürülür.
+
+## Bilinən sınırlar
+- TLS: Render ortamında sertifika zinciri doğrulanamadığı için `rejectUnauthorized: false` kullanılır; bağlantı TLS ile şifrelidir.
+- Deploy: yalnız Render (Vercel ayrı frontend yok).
+- Son tarih hatırlatması, ekip bazlı checklist ve dosya kanıtı yükleme bu sürümde yok.
+- Canlı kontrol adımları `SMOKE.md` dosyasındadır.
