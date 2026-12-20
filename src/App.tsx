@@ -5,6 +5,7 @@ import AuditPage from './AuditPage';
 import AuthPage from './AuthPage';
 import LandingPage from './LandingPage';
 import LegalPage from './LegalPage';
+import ProfilePage from './ProfilePage';
 import ResetPage from './ResetPage';
 import SecurityPage from './SecurityPage';
 import VerifyPage from './VerifyPage';
@@ -490,7 +491,7 @@ function AppShell() {
     dispatch(cyberGuardApi.util.resetApiState());
   };
 
-  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/checklist') ? 'Təhlükəsizlik siyahısı' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/settings') ? 'Təhlükəsizlik' : 'İcmal';
+  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/checklist') ? 'Təhlükəsizlik siyahısı' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/settings') ? 'Təhlükəsizlik' : location.pathname.includes('/profile') ? 'Profil' : 'İcmal';
   const reportCount = scopeReports(data).length;
   const navLinkClass = ({ isActive }: { isActive: boolean }) => `nav-item${isActive ? ' active' : ''}`;
   return <NotificationContext.Provider value={notify}><div className={`app-shell min-h-screen ${menuOpen ? 'sidebar-open' : ''}`}>
@@ -500,6 +501,7 @@ function AppShell() {
         <NavLink to="/app/reports" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="file" /></span><span className="nav-label">Hesabatlar</span><span className="nav-count">{formatCount(reportCount)}</span></NavLink>
         <NavLink to="/app/checklist" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="check" /></span><span className="nav-label">Təhlükəsizlik siyahısı</span></NavLink>
         {role === 'admin' && <NavLink to="/app/users" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">İstifadəçilər</span></NavLink>}
+        <NavLink to="/app/profile" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">Profil</span></NavLink>
         {role === 'admin' && <NavLink to="/app/audit" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="activity" /></span><span className="nav-label">Audit qeydləri</span></NavLink>}
         <NavLink to="/app/settings" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="lock" /></span><span className="nav-label">Təhlükəsizlik</span></NavLink>
       </nav>
@@ -536,6 +538,7 @@ export default function App() {
         <Route path="checklist" element={<ChecklistPage />} />
         <Route path="users" element={<AdminOnlyUsers />} />
         <Route path="settings" element={<SecurityPage />} />
+        <Route path="profile" element={<ProfilePage />} />
         <Route path="audit" element={<AdminOnlyAudit />} />
       </Route>
     </Route>

@@ -8,6 +8,7 @@ export interface AuthUser {
   name: string;
   initials: string;
   role: 'admin' | 'user';
+  avatarUrl?: string | null;
 }
 
 declare global {
@@ -27,7 +28,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   }
   try {
     const { rows } = await pool.query(
-      'select id, name, initials, role, active, email_verified from users where id = $1',
+      'select id, name, initials, role, active, email_verified, avatar_url from users where id = $1',
       [claims.id],
     );
     const user = rows[0];
@@ -39,7 +40,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       res.status(403).json({ error: 'E-poçt təsdiqlənməyib.' });
       return;
     }
-    req.authUser = { id: user.id, name: user.name, initials: user.initials, role: user.role };
+    req.authUser = { id: user.id, name: user.name, initials: user.initials, role: user.role, avatarUrl: user.avatar_url };
     next();
   } catch (error) {
     next(error);

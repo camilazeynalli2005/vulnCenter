@@ -67,6 +67,40 @@ describe('activity statistics', () => {
   });
 });
 
+describe('statistics privacy', () => {
+  it('filters daily activity by the current user', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'user-1', name: 'User', initials: 'UU', role: 'user', active: true, email_verified: true }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ hours: 0 }] });
+
+    const response = await request(app)
+      .get('/api/stats/activity')
+      .set('Cookie', `cg_access=${access}`);
+
+    expect(response.status).toBe(200);
+    const activityCall = query.mock.calls[1];
+    expect(String(activityCall[0])).toContain('user_id = $1');
+    expect(activityCall[1]).toEqual(['user-1']);
+  });
+});
+
+describe('comment write access', () => {
+  it('rejects POST from a user who is neither owner nor team member', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'user-1', name: 'User', initials: 'UU', role: 'user', active: true, email_verified: true }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'r1', user_id: 'user-9', team_id: 'team-1' }] })
+      .mockResolvedValueOnce({ rows: [{ team_id: 'team-2' }] });
+
+    const response = await request(app)
+      .post('/api/reports/r1/comments')
+      .set('Cookie', `cg_access=${access}`)
+      .send({ body: 'icazəsiz şərh' });
+
+    expect(response.status).toBe(403);
+  });
+});
+
 describe('logout', () => {
   it('revokes the refresh token even without a valid access token', async () => {
     query.mockResolvedValueOnce({ rows: [] });

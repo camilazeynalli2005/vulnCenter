@@ -1,6 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { ActivityStats, HubData, Report, ReportComment, ReportStatus, SafeUser, Team, TeamUser, UserRole } from './data';
+import type { ActivityStats, HubData, Profile, Report, ReportComment, ReportStatus, SafeUser, Team, TeamUser, UserRole } from './data';
 
 interface LoginInput {
   email: string;
@@ -53,6 +53,25 @@ export const cyberGuardApi = createApi({
     getActivity: builder.query<ActivityStats, void>({
       query: () => '/stats/activity',
       providesTags: ['HubData'],
+    }),
+    getProfile: builder.query<{ profile: Profile }, void>({
+      query: () => '/profile',
+      providesTags: ['Me', 'HubData'],
+    }),
+    updateProfile: builder.mutation<{ profile: Profile }, { name: string; initials: string }>({
+      query: body => ({ url: '/profile', method: 'PATCH', body }),
+      invalidatesTags: ['Me', 'HubData'],
+    }),
+    changeEmail: builder.mutation<{ email: string; emailVerified: boolean }, { email: string; confirmation: string }>({
+      query: body => ({ url: '/profile/email', method: 'PATCH', body }),
+      invalidatesTags: ['Me', 'HubData'],
+    }),
+    changePassword: builder.mutation<{ ok: boolean }, { currentPassword: string; newPassword: string }>({
+      query: body => ({ url: '/profile/password', method: 'PATCH', body }),
+    }),
+    uploadAvatar: builder.mutation<{ avatarUrl: string }, string>({
+      query: dataUrl => ({ url: '/profile/avatar', method: 'POST', body: { dataUrl } }),
+      invalidatesTags: ['Me', 'HubData'],
     }),
     login: builder.mutation<LoginResult, LoginInput>({
       query: body => ({ url: '/auth/login', method: 'POST', body }),
@@ -193,6 +212,11 @@ export const {
   useGetHubDataQuery,
   useGetMeQuery,
   useGetActivityQuery,
+  useGetProfileQuery,
+  useUpdateProfileMutation,
+  useChangeEmailMutation,
+  useChangePasswordMutation,
+  useUploadAvatarMutation,
   useLoginMutation,
   useRegisterMutation,
   useLogoutMutation,

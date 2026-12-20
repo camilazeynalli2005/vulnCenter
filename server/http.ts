@@ -88,6 +88,25 @@ export const retestSchema = z.object({
   passed: z.boolean(),
 });
 
+export const profileSchema = z.object({
+  name: z.string().trim().min(2, 'Ad ən az 2 simvol olmalı.').max(80),
+  initials: z.string().trim().regex(/^[\p{L}]{1,2}$/u, 'Baş hərflər 1–2 simvol olmalı.'),
+});
+
+export const emailChangeSchema = z.object({
+  email: z.string().trim().email('Etibarlı e-posta daxil edin.').max(120),
+  confirmation: z.string().min(1, 'Təsdiq tələb olunur.'),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: registerSchema.shape.password,
+});
+
+export const avatarSchema = z.object({
+  dataUrl: z.string().regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'Yalnız PNG, JPEG və ya WebP yükləyin.'),
+});
+
 export const statusSchema = z.object({
   status: z.enum(['Açıq', 'Araşdırılır', 'Həll edildi']),
 });

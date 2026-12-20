@@ -58,6 +58,7 @@ export interface SafeUser {
   active: boolean;
   emailVerified?: boolean;
   mfaEnabled?: boolean;
+  avatarUrl?: string | null;
 }
 
 export interface HubData {
@@ -67,6 +68,20 @@ export interface HubData {
   users: TeamUser[];
   teams: Team[];
   me?: SafeUser;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  email: string;
+  initials: string;
+  role: UserRole;
+  active: boolean;
+  email_verified: boolean;
+  mfa_enabled: boolean;
+  avatar_url?: string | null;
+  created_at: string;
+  team_name?: string | null;
 }
 
 export interface ActivityStats {
