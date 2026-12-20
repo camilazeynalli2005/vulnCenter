@@ -13,12 +13,14 @@ statsRoutes.get(
   asyncHandler(async (req, res) => {
     const user = req.authUser!;
     const isAdmin = user.role === 'admin';
-    const ownership = isAdmin ? '' : ' and user_id = $1';
+    const reportOwnership = isAdmin ? '' : ' and user_id = $1';
+    // status_history ve reports tablolarının ikisinde de user_id var: join'de r. ile nitelemek gerekir.
+    const mttrOwnership = isAdmin ? '' : ' and r.user_id = $1';
     const params = isAdmin ? [] : [user.id];
     const { rows } = await pool.query(
       `select date_trunc('day', created_at)::date as day, count(*)::int as count
        from reports
-       where created_at >= (current_date - interval '13 days')${ownership}
+       where created_at >= (current_date - interval '13 days')${reportOwnership}
        group by 1`,
       params,
     );
@@ -54,7 +56,7 @@ statsRoutes.get(
       const mttrRows = await pool.query(
         `select avg(extract(epoch from (h.created_at - r.created_at)) / 3600)::int as hours
          from status_history h join reports r on r.id = h.report_id
-         where h.to_status = 'Həll edildi'${ownership}`,
+         where h.to_status = 'Həll edildi'${mttrOwnership}`,
         params,
       );
       mttrHours = mttrRows.rows[0]?.hours ?? 0;

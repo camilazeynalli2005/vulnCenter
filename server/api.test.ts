@@ -48,6 +48,25 @@ describe('report comment access', () => {
   });
 });
 
+describe('activity statistics', () => {
+  it('uses a qualified user filter for MTTR and returns the scoped result', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'user-1', name: 'User', initials: 'UU', role: 'user', active: true, email_verified: true }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ hours: 12 }] });
+
+    const response = await request(app)
+      .get('/api/stats/activity')
+      .set('Cookie', `cg_access=${access}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.mttrHours).toBe(12);
+    const mttrCall = query.mock.calls.find(([sql]) => String(sql).includes('status_history'));
+    expect(String(mttrCall?.[0])).toContain('r.user_id = $1');
+    expect(mttrCall?.[1]).toEqual(['user-1']);
+  });
+});
+
 describe('logout', () => {
   it('revokes the refresh token even without a valid access token', async () => {
     query.mockResolvedValueOnce({ rows: [] });

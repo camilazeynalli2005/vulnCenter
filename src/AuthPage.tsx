@@ -68,7 +68,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   };
 
   return <div className="auth-screen">
-    <div className="auth-card">
+    <div className="auth-card rounded-xl shadow-lg">
       <div className="auth-brand"><span className="auth-shield">VC</span><span><strong>VulnCENTER</strong><small>SECURITY OPERATIONS</small></span></div>
       <span className="auth-kicker">{challenge ? 'İKİ FAKTORLU DOĞRULAMA' : mode === 'login' ? 'TƏHLÜKƏSİZ GİRİŞ' : 'YENİ HESAB'}</span>
       <h1>{challenge ? 'Doğrulama kodu' : mode === 'login' ? 'Komandaya qayıdın' : 'Hesabınızı yaradın'}</h1>
@@ -111,7 +111,6 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         {mode === 'login' ? 'Hesabınız yoxdur? ' : 'Artıq hesabınız var? '}
         <Link to={mode === 'login' ? '/register' : '/login'}>{mode === 'login' ? 'Qeydiyyatdan keçin' : 'Daxil olun'}</Link>
       </p>}
-      <div className="auth-note">Şifrəniz təhlükəsiz şəkildə (scrypt) saxlanılır. Bütün yazılar real veritabanında tutulur.</div>
     </div>
   </div>;
 }

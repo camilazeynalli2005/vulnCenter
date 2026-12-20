@@ -92,7 +92,6 @@ svg { display: block; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 6px; color: #e7f0f2; font: 600 clamp(27px, 2.6vw, 33px)/1.2 'Space Grotesk', 'DM Sans', sans-serif; letter-spacing: -.85px; }
 .page-description { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
-.page-footnote { margin: 13px 2px 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 18px; border: 1px solid transparent; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease; white-space: nowrap; }
 .button:active { transform: translateY(1px); }
 .button svg { width: 15px; height: 15px; }
@@ -409,7 +408,6 @@ select.text-input { padding-right: 25px; }
 .auth-switch { margin: 18px 0 0; color: #82979e; font-size: 16px; text-align: center; }
 .auth-switch a { color: var(--cyan); font-weight: 700; text-decoration: none; }
 .auth-switch a:hover { text-decoration: underline; }
-.auth-note { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--border); color: #607780; font-size: 15px; line-height: 1.5; }
 .auth-loading, .loading-screen { display: grid; place-items: center; min-height: 60vh; color: var(--muted); font-size: 17px; }
 @media (max-width: 480px) { .auth-card { padding: 22px; } }
 
