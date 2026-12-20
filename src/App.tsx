@@ -166,7 +166,7 @@ function DashboardPage() {
     <div className="stats-grid grid grid-cols-2 gap-4 lg:grid-cols-4">{role === 'admin' ? <><StatCard label="Aktiv hesabatlar" value={unresolved.length} meta="Bütün hesabatlar" icon="file" /><StatCard label="Kritik risk" value={critical} meta="Prioritetləşdirilməli" icon="alert" color="red" /><StatCard label="Araşdırılır" value={investigating} meta="Aktiv iş axını" icon="activity" color="amber" /><StatCard label="Həll edildi" value={resolved} meta="Bağlanmış hesabatlar" icon="checkCircle" color="green" /></> : <><StatCard label="Hesabatlarım" value={reports.length} meta="Göndərdiyim tapıntılar" icon="file" /><StatCard label="Açıq" value={reports.filter(report => report.status === 'Açıq').length} meta="İlkin baxış gözləyir" icon="alert" color="red" /><StatCard label="Araşdırılır" value={investigating} meta="Komanda baxır" icon="activity" color="amber" /><StatCard label="Həll edildi" value={resolved} meta="Tamamlanıb" icon="checkCircle" color="green" /></>}</div>
     <div className="content-grid grid gap-4"><ActivityChart /><RiskPanel reports={reports} /></div>
     <div className="lower-grid"><section className="panel"><div className="panel-head panel-heading-row"><div><h2 className="panel-title">{role === 'admin' ? 'Son hesabatlar' : 'Hesabatlarım'}</h2><p className="panel-subtitle">{role === 'admin' ? 'İnsident axını və cari risk vəziyyəti' : 'Göndərdiyiniz tapıntıların cari vəziyyəti'}</p></div><button className="text-link" type="button" onClick={() => navigate('/app/reports')}>Hamısına bax <Icon name="arrow" /></button></div><ReportTable reports={recent} mini onOpen={setSelected} /></section>
-      <section className="panel check-panel"><div className="panel-head panel-heading-row"><div><h2 className="panel-title">Təhlükəsizlik yoxlaması</h2><p className="panel-subtitle">Gündəlik təhlükəsizlik üçün qısa siyahı</p></div><Link className="text-link" to="/app/checklist">Aç <Icon name="arrow" /></Link></div><SecurityMiniChecklist /></section>
+      <section className="panel check-panel"><div className="panel-head panel-heading-row"><div><h2 className="panel-title">Təhlükəsizlik yoxlaması</h2><p className="panel-subtitle">Gündəlik təhlükəsizlik üçün qısa siyahı</p></div><Link className="text-link" to="/app/profile">Aç <Icon name="arrow" /></Link></div><SecurityMiniChecklist /></section>
     </div>
     <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} />
     <ReportDetailsModal report={selected} onClose={() => setSelected(null)} />
@@ -384,19 +384,6 @@ function ReportsPage() {
   </>;
 }
 
-function ChecklistPage() {
-  const { data: queriedData } = useGetHubDataQuery();
-  const data = queriedData ?? emptyHubData();
-  const [setCheck] = useSetCheckMutation();
-  const keys = checklistGroups.flatMap(group => group.items.map((_, index) => `${group.id}-${index}`));
-  const completed = keys.filter(key => data.checks[key]).length;
-  const update = (key: string, checked: boolean) => { void setCheck({ key, checked }); };
-  return <><PageHeading title="Gündəlik təhlükəsizlik siyahısı" description="Kiçik təhlükəsizlik addımları insident riskini azaltmağa kömək edir. Tamamladığınız maddələri işarələyin." />
-    <section className="checklist-summary"><div className="checklist-summary-copy"><span className="checklist-summary-icon"><Icon name="check" /></span><div><h2>Əsas təhlükəsizlik tədbirləri</h2><p>Gedişat hesabınıza bağlı olaraq saxlanır.</p></div></div><div className="checklist-completion">{completed} / {keys.length}</div></section>
-    <div className="checklist-grid">{checklistGroups.map(group => { const groupDone = group.items.filter((_, index) => data.checks[`${group.id}-${index}`]).length; return <section className="panel check-category" key={group.id}><div className="check-category-head"><span className="category-icon"><Icon name={group.icon as IconName} /></span><div><h3>{group.title}</h3><p>{group.subtitle}</p></div><span className="check-category-count">{groupDone}/{group.items.length}</span></div><div className="check-items">{group.items.map((item, index) => { const key = `${group.id}-${index}`; return <label className="check-item" key={key}><input type="checkbox" checked={Boolean(data.checks[key])} onChange={event => update(key, event.currentTarget.checked)} /><span>{item}</span></label>; })}</div></section>; })}</div>
-  </>;
-}
-
 function UsersPage() {
   const { data: queriedData } = useGetHubDataQuery();
   const data = queriedData ?? emptyHubData();
@@ -491,7 +478,7 @@ function AppShell() {
     dispatch(cyberGuardApi.util.resetApiState());
   };
 
-  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/checklist') ? 'Təhlükəsizlik siyahısı' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/settings') ? 'Təhlükəsizlik' : location.pathname.includes('/profile') ? 'Profil' : 'İcmal';
+  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/settings') ? 'Təhlükəsizlik' : location.pathname.includes('/profile') ? 'Profil' : 'İcmal';
   const reportCount = scopeReports(data).length;
   const navLinkClass = ({ isActive }: { isActive: boolean }) => `nav-item${isActive ? ' active' : ''}`;
   return <NotificationContext.Provider value={notify}><div className={`app-shell min-h-screen ${menuOpen ? 'sidebar-open' : ''}`}>
@@ -499,14 +486,13 @@ function AppShell() {
       <div className="workspace-label">İŞ SAHƏSİ</div><nav className="nav-list">
         <NavLink to="/app" end className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="grid" /></span><span className="nav-label">İcmal</span><span className="nav-active-dot" /></NavLink>
         <NavLink to="/app/reports" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="file" /></span><span className="nav-label">Hesabatlar</span><span className="nav-count">{formatCount(reportCount)}</span></NavLink>
-        <NavLink to="/app/checklist" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="check" /></span><span className="nav-label">Təhlükəsizlik siyahısı</span></NavLink>
         {role === 'admin' && <NavLink to="/app/users" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">İstifadəçilər</span></NavLink>}
         <NavLink to="/app/profile" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">Profil</span></NavLink>
         {role === 'admin' && <NavLink to="/app/audit" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="activity" /></span><span className="nav-label">Audit qeydləri</span></NavLink>}
         <NavLink to="/app/settings" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="lock" /></span><span className="nav-label">Təhlükəsizlik</span></NavLink>
       </nav>
       <div className="sidebar-spacer" />
-      <div className="sidebar-footer"><div className="account-card info"><span className="avatar">{me?.initials ?? 'VC'}</span><span className="account-copy"><strong>{me?.name ?? 'İstifadəçi'}</strong><small>{role === 'admin' ? 'SOC ANALYST' : 'İSTİFADƏÇİ'}</small></span></div></div>
+      <div className="sidebar-footer"><Link className="account-card" to="/app/profile" onClick={() => setMenuOpen(false)}><span className="avatar">{me?.initials ?? 'VC'}</span><span className="account-copy"><strong>{me?.name ?? 'İstifadəçi'}</strong><small>{role === 'admin' ? 'SOC ANALYST' : 'İSTİFADƏÇİ'}</small></span></Link></div>
     </aside>
     <main className="main-area"><div className="mobile-bar"><button className="icon-button mobile-menu" id="mobileMenu" type="button" aria-label="Menyunu aç" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button><Link className="mobile-brand" to="/app"><span className="mini-shield">VC</span><strong>VulnCENTER</strong></Link><button className="icon-button" id="mobileLogout" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><Icon name="logout" /></button></div>
       <header className="topbar"><div className="breadcrumbs"><span className="crumb-muted">VULNCENTER</span><span className="crumb-divider">/</span><span>{section}</span></div><div className="topbar-actions"><span className="topbar-divider" /><button className="role-pill" id="topLogout" type="button" aria-label="Çıxış et" onClick={() => void doLogout()}><span className="role-avatar">{me?.initials ?? 'VC'}</span><span>{role === 'admin' ? 'Admin görünüşü' : 'İstifadəçi görünüşü'}</span><span className="chevron"><Icon name="logout" /></span></button></div></header>
@@ -535,7 +521,6 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route index element={<DashboardPage />} />
         <Route path="reports" element={<ReportsPage />} />
-        <Route path="checklist" element={<ChecklistPage />} />
         <Route path="users" element={<AdminOnlyUsers />} />
         <Route path="settings" element={<SecurityPage />} />
         <Route path="profile" element={<ProfilePage />} />
@@ -543,8 +528,9 @@ export default function App() {
       </Route>
     </Route>
     <Route path="/reports" element={<Navigate to="/app/reports" replace />} />
-    <Route path="/checklist" element={<Navigate to="/app/checklist" replace />} />
+    <Route path="/checklist" element={<Navigate to="/app/profile" replace />} />
     <Route path="/users" element={<Navigate to="/app/users" replace />} />
+    <Route path="/app/checklist" element={<Navigate to="/app/profile" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
 }
