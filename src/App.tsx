@@ -2,12 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AuditPage from './AuditPage';
+import ChecklistPanel from './ChecklistPanel';
 import AuthPage from './AuthPage';
 import LandingPage from './LandingPage';
 import LegalPage from './LegalPage';
 import ProfilePage from './ProfilePage';
 import ResetPage from './ResetPage';
-import SecurityPage from './SecurityPage';
 import VerifyPage from './VerifyPage';
 import { checklistGroups, emptyHubData, scopeReports, type Report, type ReportStatus, type Severity } from './data';
 import { useAppDispatch, useAppSelector } from './hooks';
@@ -166,7 +166,7 @@ function DashboardPage() {
     <div className="stats-grid grid grid-cols-2 gap-4 lg:grid-cols-4">{role === 'admin' ? <><StatCard label="Aktiv hesabatlar" value={unresolved.length} meta="Bütün hesabatlar" icon="file" /><StatCard label="Kritik risk" value={critical} meta="Prioritetləşdirilməli" icon="alert" color="red" /><StatCard label="Araşdırılır" value={investigating} meta="Aktiv iş axını" icon="activity" color="amber" /><StatCard label="Həll edildi" value={resolved} meta="Bağlanmış hesabatlar" icon="checkCircle" color="green" /></> : <><StatCard label="Hesabatlarım" value={reports.length} meta="Göndərdiyim tapıntılar" icon="file" /><StatCard label="Açıq" value={reports.filter(report => report.status === 'Açıq').length} meta="İlkin baxış gözləyir" icon="alert" color="red" /><StatCard label="Araşdırılır" value={investigating} meta="Komanda baxır" icon="activity" color="amber" /><StatCard label="Həll edildi" value={resolved} meta="Tamamlanıb" icon="checkCircle" color="green" /></>}</div>
     <div className="content-grid grid gap-4"><ActivityChart /><RiskPanel reports={reports} /></div>
     <div className="lower-grid"><section className="panel"><div className="panel-head panel-heading-row"><div><h2 className="panel-title">{role === 'admin' ? 'Son hesabatlar' : 'Hesabatlarım'}</h2><p className="panel-subtitle">{role === 'admin' ? 'İnsident axını və cari risk vəziyyəti' : 'Göndərdiyiniz tapıntıların cari vəziyyəti'}</p></div><button className="text-link" type="button" onClick={() => navigate('/app/reports')}>Hamısına bax <Icon name="arrow" /></button></div><ReportTable reports={recent} mini onOpen={setSelected} /></section>
-      <section className="panel check-panel"><div className="panel-head panel-heading-row"><div><h2 className="panel-title">Təhlükəsizlik yoxlaması</h2><p className="panel-subtitle">Gündəlik təhlükəsizlik üçün qısa siyahı</p></div><Link className="text-link" to="/app/profile">Aç <Icon name="arrow" /></Link></div><SecurityMiniChecklist /></section>
+      <section className="panel check-panel"><div className="panel-head panel-heading-row"><div><h2 className="panel-title">Təhlükəsizlik yoxlaması</h2><p className="panel-subtitle">Gündəlik təhlükəsizlik üçün qısa siyahı</p></div><Link className="text-link" to="/app/checklist">Aç <Icon name="arrow" /></Link></div><SecurityMiniChecklist /></section>
     </div>
     <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} />
     <ReportDetailsModal report={selected} onClose={() => setSelected(null)} />
@@ -384,6 +384,10 @@ function ReportsPage() {
   </>;
 }
 
+function ChecklistPage() {
+  return <><PageHeading title="Gündəlik təhlükəsizlik siyahısı" description="Kiçik təhlükəsizlik addımları insident riskini azaltmağa kömək edir. Tamamladığınız maddələri işarələyin." /><ChecklistPanel /></>;
+}
+
 function UsersPage() {
   const { data: queriedData } = useGetHubDataQuery();
   const data = queriedData ?? emptyHubData();
@@ -478,7 +482,7 @@ function AppShell() {
     dispatch(cyberGuardApi.util.resetApiState());
   };
 
-  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/settings') ? 'Təhlükəsizlik' : location.pathname.includes('/profile') ? 'Profil' : 'İcmal';
+  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/checklist') ? 'Təhlükəsizlik siyahısı' : location.pathname.includes('/profile') ? 'Profil' : 'İcmal';
   const reportCount = scopeReports(data).length;
   const navLinkClass = ({ isActive }: { isActive: boolean }) => `nav-item${isActive ? ' active' : ''}`;
   return <NotificationContext.Provider value={notify}><div className={`app-shell min-h-screen ${menuOpen ? 'sidebar-open' : ''}`}>
@@ -486,10 +490,10 @@ function AppShell() {
       <div className="workspace-label">İŞ SAHƏSİ</div><nav className="nav-list">
         <NavLink to="/app" end className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="grid" /></span><span className="nav-label">İcmal</span><span className="nav-active-dot" /></NavLink>
         <NavLink to="/app/reports" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="file" /></span><span className="nav-label">Hesabatlar</span><span className="nav-count">{formatCount(reportCount)}</span></NavLink>
+        <NavLink to="/app/checklist" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="check" /></span><span className="nav-label">Təhlükəsizlik siyahısı</span></NavLink>
         {role === 'admin' && <NavLink to="/app/users" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">İstifadəçilər</span></NavLink>}
         <NavLink to="/app/profile" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">Profil</span></NavLink>
         {role === 'admin' && <NavLink to="/app/audit" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="activity" /></span><span className="nav-label">Audit qeydləri</span></NavLink>}
-        <NavLink to="/app/settings" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="lock" /></span><span className="nav-label">Təhlükəsizlik</span></NavLink>
       </nav>
       <div className="sidebar-spacer" />
       <div className="sidebar-footer"><Link className="account-card" to="/app/profile" onClick={() => setMenuOpen(false)}><span className="avatar">{me?.initials ?? 'VC'}</span><span className="account-copy"><strong>{me?.name ?? 'İstifadəçi'}</strong><small>{role === 'admin' ? 'SOC ANALYST' : 'İSTİFADƏÇİ'}</small></span></Link></div>
@@ -522,15 +526,14 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="users" element={<AdminOnlyUsers />} />
-        <Route path="settings" element={<SecurityPage />} />
+        <Route path="checklist" element={<ChecklistPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="audit" element={<AdminOnlyAudit />} />
       </Route>
     </Route>
     <Route path="/reports" element={<Navigate to="/app/reports" replace />} />
-    <Route path="/checklist" element={<Navigate to="/app/profile" replace />} />
+    <Route path="/checklist" element={<Navigate to="/app/checklist" replace />} />
     <Route path="/users" element={<Navigate to="/app/users" replace />} />
-    <Route path="/app/checklist" element={<Navigate to="/app/profile" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
 }

@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
-import ChecklistPanel from './ChecklistPanel';
+import SecurityPanel from './SecurityPanel';
 import { PageHeading } from './ui';
 import { useChangeEmailMutation, useChangePasswordMutation, useGetProfileQuery, useUpdateProfileMutation, useUploadAvatarMutation } from './store';
 
@@ -125,7 +125,7 @@ export default function ProfilePage() {
             <button className="button button-quiet" type="submit">Şifrəni dəyiş</button>
           </form>
         </section>
-        <ChecklistPanel />
+        <SecurityPanel />
       </div>
     </div>
     {notice && <div className="auth-notice" role="status">{notice}</div>}
