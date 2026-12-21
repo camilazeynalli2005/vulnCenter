@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db';
 import { asyncHandler } from '../http';
+import { getAllowedGroupIds } from '../permissions';
 
 export const statsRoutes = Router();
 
@@ -12,15 +13,15 @@ statsRoutes.get(
   '/activity',
   asyncHandler(async (req, res) => {
     const user = req.authUser!;
-    const isAdmin = user.role === 'admin';
-    const reportOwnership = isAdmin ? '' : ' and user_id = $1';
+    const allowed = [...await getAllowedGroupIds(user.id)];
+    const reportScope = ' and (user_id = $1 or team_id = any($2::uuid[]))';
     // status_history ve reports tablolarının ikisinde de user_id var: join'de r. ile nitelemek gerekir.
-    const mttrOwnership = isAdmin ? '' : ' and r.user_id = $1';
-    const params = isAdmin ? [] : [user.id];
+    const mttrScope = ' and (r.user_id = $1 or r.team_id = any($2::uuid[]))';
+    const params: unknown[] = [user.id, allowed];
     const { rows } = await pool.query(
       `select date_trunc('day', created_at)::date as day, count(*)::int as count
        from reports
-       where created_at >= (current_date - interval '13 days')${reportOwnership}
+       where created_at >= (current_date - interval '13 days')${reportScope}
        group by 1`,
       params,
     );
@@ -56,7 +57,7 @@ statsRoutes.get(
       const mttrRows = await pool.query(
         `select avg(extract(epoch from (h.created_at - r.created_at)) / 3600)::int as hours
          from status_history h join reports r on r.id = h.report_id
-         where h.to_status = 'Həll edildi'${mttrOwnership}`,
+         where h.to_status = 'Həll edildi'${mttrScope}`,
         params,
       );
       mttrHours = mttrRows.rows[0]?.hours ?? 0;

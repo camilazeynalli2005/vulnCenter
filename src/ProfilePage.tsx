@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import PasswordInput from './PasswordInput';
 import SecurityPanel from './SecurityPanel';
 import { PageHeading } from './ui';
 import { useChangeEmailMutation, useChangePasswordMutation, useGetProfileQuery, useUpdateProfileMutation, useUploadAvatarMutation } from './store';
@@ -110,7 +111,9 @@ export default function ProfilePage() {
             <label className="field-label" htmlFor="profileEmail">Yeni e-poçt</label>
             <input className="text-input" id="profileEmail" type="email" value={email} onChange={event => setEmail(event.currentTarget.value)} placeholder={profile.email} required />
             <label className="field-label" htmlFor="emailConfirmation">{profile.mfa_enabled ? 'MFA kodu' : 'Mevcut şifrə'}</label>
-            <input className="text-input" id="emailConfirmation" type={profile.mfa_enabled ? 'text' : 'password'} value={emailConfirmation} onChange={event => setEmailConfirmation(event.currentTarget.value)} required />
+            {profile.mfa_enabled
+              ? <input className="text-input" id="emailConfirmation" type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={emailConfirmation} onChange={event => setEmailConfirmation(event.currentTarget.value)} required />
+              : <PasswordInput id="emailConfirmation" value={emailConfirmation} onChange={event => setEmailConfirmation(event.currentTarget.value)} required />}
             <button className="button button-quiet" type="submit">E-poçtu dəyiş</button>
           </form>
         </section>
@@ -118,9 +121,9 @@ export default function ProfilePage() {
         <section className="panel settings-card"><h2 className="panel-title">Şifrə dəyişikliyi</h2>
           <form onSubmit={savePassword}>
             <label className="field-label" htmlFor="currentPassword">Mevcut şifrə</label>
-            <input className="text-input" id="currentPassword" type="password" value={currentPassword} onChange={event => setCurrentPassword(event.currentTarget.value)} required />
+            <PasswordInput id="currentPassword" value={currentPassword} onChange={event => setCurrentPassword(event.currentTarget.value)} required />
             <label className="field-label" htmlFor="newPassword">Yeni şifrə</label>
-            <input className="text-input" id="newPassword" type="password" minLength={12} value={newPassword} onChange={event => setNewPassword(event.currentTarget.value)} required />
+            <PasswordInput id="newPassword" minLength={12} value={newPassword} onChange={event => setNewPassword(event.currentTarget.value)} required />
             <div className="auth-hint">Ən az 12 simvol, böyük və kiçik hərf, rəqəm və xüsusi simvol.</div>
             <button className="button button-quiet" type="submit">Şifrəni dəyiş</button>
           </form>

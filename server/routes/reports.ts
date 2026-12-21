@@ -14,7 +14,7 @@ import {
 } from '../http';
 import { requireAdmin } from '../middleware';
 import { notifyReportChange, syncJira } from '../notify';
-import { requireReportAccess } from '../permissions';
+import { getAllowedGroupIds, requireReportAccess } from '../permissions';
 import { slaStatus } from '../sla';
 
 export const reportRoutes = Router();
@@ -26,14 +26,12 @@ reportRoutes.get(
   '/',
   asyncHandler(async (req, res) => {
     const user = req.authUser!;
-    const isAdmin = user.role === 'admin';
+    const allowed = [...await getAllowedGroupIds(user.id)];
     const team = typeof req.query.team === 'string' && req.query.team ? req.query.team : null;
-    const conditions: string[] = [];
-    const values: string[] = [];
-    if (!isAdmin) { values.push(user.id); conditions.push(`user_id = $${values.length}`); }
+    const conditions = ['(user_id = $1 or team_id = any($2::uuid[]))'];
+    const values: unknown[] = [user.id, allowed];
     if (team) { values.push(team); conditions.push(`team_id = $${values.length}`); }
-    const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
-    const { rows } = await pool.query(`select ${REPORT_COLUMNS} from reports ${where} order by id desc`, values);
+    const { rows } = await pool.query(`select ${REPORT_COLUMNS} from reports where ${conditions.join(' and ')} order by id desc`, values);
     res.json({ reports: rows });
   }),
 );
@@ -44,8 +42,13 @@ reportRoutes.post(
     const input = parseOrThrow(reportSchema, req.body);
     const user = req.authUser!;
     const id = `CG-${new Date().getFullYear()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const allowed = await getAllowedGroupIds(user.id);
+    if (input.groupId && !allowed.has(input.groupId)) {
+      throw new AppError(403, 'Bu qrupa hesabat göndərə bilməzsiniz.');
+    }
     const ownTeam = await pool.query('select team_id from users where id = $1', [user.id]);
-    const teamId = user.role === 'admin' ? (input.teamId || null) : (ownTeam.rows[0]?.team_id || null);
+    const fallback = ownTeam.rows[0]?.team_id;
+    const teamId = input.groupId || (fallback && allowed.has(fallback) ? fallback : null);
     const { rows } = await pool.query(
       `insert into reports
          (id, title, category, severity, status, owner, initials, updated, description,

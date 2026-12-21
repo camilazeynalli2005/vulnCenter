@@ -67,6 +67,7 @@ export const reportSchema = z.object({
   dueDate: z.string().trim().max(10).optional().default(''),
   assigneeId: z.string().uuid().optional().nullable(),
   teamId: z.string().uuid().optional().nullable(),
+  groupId: z.string().uuid().optional().nullable(),
 });
 
 export const detailsSchema = z.object({

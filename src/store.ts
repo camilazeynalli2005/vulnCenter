@@ -1,6 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { ActivityStats, HubData, Profile, Report, ReportComment, ReportStatus, SafeUser, Team, TeamUser, UserRole } from './data';
+import type { ActivityStats, GroupMember, HubData, Profile, Report, ReportComment, ReportStatus, SafeUser, Team, TeamUser, UserRole } from './data';
 
 interface LoginInput {
   email: string;
@@ -174,6 +174,38 @@ export const cyberGuardApi = createApi({
       query: () => '/teams',
       providesTags: ['HubData'],
     }),
+    getGroups: builder.query<{ groups: Team[] }, void>({
+      query: () => '/groups',
+      providesTags: ['HubData'],
+    }),
+    createGroup: builder.mutation<{ group: Team }, { name: string; visibility: 'open' | 'closed'; description?: string }>({
+      query: body => ({ url: '/groups', method: 'POST', body }),
+      invalidatesTags: ['HubData'],
+    }),
+    joinGroup: builder.mutation<{ status: 'active' | 'pending' }, string>({
+      query: id => ({ url: `/groups/${encodeURIComponent(id)}/join`, method: 'POST' }),
+      invalidatesTags: ['HubData'],
+    }),
+    getGroupMembers: builder.query<{ members: GroupMember[] }, string>({
+      query: id => `/groups/${encodeURIComponent(id)}/members`,
+      providesTags: ['HubData'],
+    }),
+    updateGroup: builder.mutation<{ group: Team }, { id: string; name: string; visibility: 'open' | 'closed'; description?: string }>({
+      query: ({ id, ...body }) => ({ url: `/groups/${encodeURIComponent(id)}`, method: 'PATCH', body }),
+      invalidatesTags: ['HubData'],
+    }),
+    updateGroupMember: builder.mutation<{ member: GroupMember }, { id: string; userId: string; status?: string; roleInTeam?: 'owner' | 'member' }>({
+      query: ({ id, userId, ...body }) => ({ url: `/groups/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`, method: 'PATCH', body }),
+      invalidatesTags: ['HubData'],
+    }),
+    removeGroupMember: builder.mutation<{ ok: boolean }, { id: string; userId: string }>({
+      query: ({ id, userId }) => ({ url: `/groups/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`, method: 'DELETE' }),
+      invalidatesTags: ['HubData'],
+    }),
+    deleteGroup: builder.mutation<{ ok: boolean }, string>({
+      query: id => ({ url: `/groups/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      invalidatesTags: ['HubData'],
+    }),
     createTeam: builder.mutation<{ team: Team }, string>({
       query: name => ({ url: '/teams', method: 'POST', body: { name } }),
       invalidatesTags: ['HubData'],
@@ -246,4 +278,12 @@ export const {
   useGetTeamsQuery,
   useCreateTeamMutation,
   useDeleteTeamMutation,
+  useGetGroupsQuery,
+  useCreateGroupMutation,
+  useJoinGroupMutation,
+  useGetGroupMembersQuery,
+  useUpdateGroupMutation,
+  useUpdateGroupMemberMutation,
+  useRemoveGroupMemberMutation,
+  useDeleteGroupMutation,
 } = cyberGuardApi;

@@ -1,14 +1,15 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import * as PDFDocument from 'pdfkit';
 import { logAudit } from '../audit';
 import { pool } from '../db';
 import { AppError, asyncHandler } from '../http';
 import { requireAdmin, requireAuth } from '../middleware';
+import { getAllowedGroupIds } from '../permissions';
 
 export const reportingRoutes = Router();
 reportingRoutes.use(requireAuth);
 
-function reportFilter(req: { query: Record<string, unknown> }) {
+function reportFilter(req: Request) {
   const { severity, status, from, to, team } = req.query;
   return {
     severity: typeof severity === 'string' && severity !== 'all' ? severity : null,
@@ -19,18 +20,19 @@ function reportFilter(req: { query: Record<string, unknown> }) {
   };
 }
 
-async function fetchReports(req: { query: Record<string, unknown> }) {
+async function fetchReports(req: Request) {
   const filters = reportFilter(req);
-  const conditions: string[] = [];
-  const values: string[] = [];
-  if (filters.severity) { values.push(filters.severity); conditions.push(`severity = $${values.length}`); }
-  if (filters.status) { values.push(filters.status); conditions.push(`status = $${values.length}`); }
-  if (filters.from) { values.push(filters.from); conditions.push(`created_at >= $${values.length}::date`); }
-  if (filters.to) { values.push(filters.to); conditions.push(`created_at < ($${values.length}::date + interval '1 day')`); }
-  if (filters.team) { values.push(filters.team); conditions.push(`team_id = $${values.length}`); }
-  const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
+  const allowed = [...await getAllowedGroupIds(req.authUser!.id)];
+  const conditions = ['(r.user_id = $1 or r.team_id = any($2::uuid[]))'];
+  const values: unknown[] = [req.authUser!.id, allowed];
+  if (filters.severity) { values.push(filters.severity); conditions.push(`r.severity = $${values.length}`); }
+  if (filters.status) { values.push(filters.status); conditions.push(`r.status = $${values.length}`); }
+  if (filters.from) { values.push(filters.from); conditions.push(`r.created_at >= $${values.length}::date`); }
+  if (filters.to) { values.push(filters.to); conditions.push(`r.created_at < ($${values.length}::date + interval '1 day')`); }
+  if (filters.team) { values.push(filters.team); conditions.push(`r.team_id = $${values.length}`); }
   const { rows } = await pool.query(
-    `select r.*, t.name as team_name from reports r left join teams t on t.id = r.team_id ${where} order by r.id desc`,
+    `select r.*, t.name as team_name from reports r left join teams t on t.id = r.team_id
+     where ${conditions.join(' and ')} order by r.id desc`,
     values,
   );
   return rows;

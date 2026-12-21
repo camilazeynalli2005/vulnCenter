@@ -44,6 +44,13 @@ userRoutes.patch(
       [teamId, req.params.id],
     );
     if (!rows.length) throw new AppError(404, 'İstifadəçi tapılmadı.');
+    if (teamId) {
+      await pool.query(
+        `insert into team_members (team_id, user_id, status) values ($1, $2, 'active')
+         on conflict (team_id, user_id) do update set status = 'active'`,
+        [teamId, req.params.id],
+      );
+    }
     await logAudit(req.authUser!.id, 'user_team_changed', 'users', req.params.id, { teamId });
     res.json({ user: rows[0] });
   }),

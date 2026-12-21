@@ -7,24 +7,24 @@ vi.hoisted(() => {
 
 import { canAccessReport } from './permissions';
 
-const admin = { id: 'admin-1', role: 'admin' };
 const user = { id: 'user-1', role: 'user' };
+const groups = new Set(['team-1']);
 
 describe('report access', () => {
-  it('allows admins to access every report', () => {
-    expect(canAccessReport(admin, { id: 'r1', user_id: 'user-9' })).toBe(true);
+  it('allows the report owner', () => {
+    expect(canAccessReport(user, { id: 'r1', user_id: 'user-1' }, new Set())).toBe(true);
   });
 
-  it('allows the owner', () => {
-    expect(canAccessReport(user, { id: 'r1', user_id: 'user-1' })).toBe(true);
+  it('allows a member of the report group', () => {
+    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'team-1' }, groups)).toBe(true);
   });
 
-  it('allows a member of the assigned team', () => {
-    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'team-1' }, 'team-1')).toBe(true);
+  it('allows any user for an open group present in allowed ids', () => {
+    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'open-1' }, new Set(['open-1']))).toBe(true);
   });
 
-  it('denies an unrelated user', () => {
-    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'team-1' }, 'team-2')).toBe(false);
-    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9' })).toBe(false);
+  it('denies a user without group access', () => {
+    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'team-1' }, new Set(['team-2']))).toBe(false);
+    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9' }, new Set())).toBe(false);
   });
 });

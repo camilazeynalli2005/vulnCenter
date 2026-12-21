@@ -393,6 +393,11 @@ select.text-input { padding-right: 25px; }
 
 /* Giriş / qeydiyyat ekranı */
 .auth-screen { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: radial-gradient(ellipse at 50% -20%, rgba(31, 81, 93, .24), transparent 45%), var(--bg); }
+.password-wrap { position: relative; }
+.password-input { padding-right: 50px !important; }
+.password-toggle { position: absolute; top: 50%; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; transform: translateY(-50%); border: 0; border-radius: 7px; color: #8fa5ab; background: transparent; cursor: pointer; }
+.password-toggle:hover { color: var(--cyan); background: rgba(87,203,212,.08); }
+.password-toggle svg { width: 18px; height: 18px; }
 .auth-card { width: min(100%, 440px); padding: 30px; border: 1px solid var(--border-strong); border-radius: 16px; background: linear-gradient(150deg, rgba(16, 38, 48, .97), rgba(10, 27, 37, .97)); box-shadow: 0 30px 90px rgba(0,0,0,.42); animation: modal-in .2s ease-out; }
 .auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
 .auth-shield { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(87,203,212,.25); border-radius: 10px; color: var(--cyan); background: rgba(87,203,212,.07); font: 700 15px 'Space Grotesk', sans-serif; }
@@ -477,5 +482,14 @@ a, .button, .text-link, .link-button { text-decoration: none !important; }
 .team-pill:hover { transform: translateY(-3px); border-color: rgba(87,203,212,.3); }
 .checklist-profile .checklist-grid { margin-top: 12px; }
 .checklist-profile .checklist-summary { margin-bottom: 0; }
+.group-list, .group-members { display: grid; gap: 8px; margin-top: 14px; }
+.group-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.group-row:first-child { border-top: 0; }
+.group-name { border: 0; padding: 0; color: #d4e1e4; background: transparent; font-size: 16px; font-weight: 700; cursor: pointer; }
+.group-name:hover { color: var(--cyan); }
+.group-detail { margin-top: 15px; padding: 20px; }
+.group-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.group-controls .text-input { width: 240px; min-height: 37px; }
+.group-subhead { margin: 16px 0 0; font-size: 16px; color: #dce7e9; }
 @media (max-width: 900px) { .landing-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } .settings-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .landing-features { grid-template-columns: 1fr; } .landing-nav nav a:not(.button) { display: none; } }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { Link, useSearchParams } from 'react-router-dom';
+import PasswordInput from './PasswordInput';
 import { useResetPasswordMutation } from './store';
 
 export default function ResetPage() {
@@ -33,7 +34,7 @@ export default function ResetPage() {
       <Link className="button button-primary auth-submit" to="/login">Daxil ol</Link>
     </> : <form onSubmit={event => void submit(event)}>
       <label className="field-label" htmlFor="newPassword">Yeni şifrə <span>*</span></label>
-      <input className="text-input" id="newPassword" name="password" type="password" minLength={12} required autoComplete="new-password" />
+      <PasswordInput id="newPassword" name="password" minLength={12} required autoComplete="new-password" />
       {error && <div className="auth-error" role="alert">{error}</div>}
       <button className="button button-primary auth-submit" type="submit" disabled={isLoading || !token}>{isLoading ? 'Gözləyin...' : 'Şifrəni yenilə'}</button>
     </form>}

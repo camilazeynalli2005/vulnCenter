@@ -47,6 +47,21 @@ export interface Team {
   name: string;
   members?: number;
   reports?: number;
+  visibility?: 'open' | 'closed';
+  description?: string;
+  ownerId?: string;
+  ownerName?: string;
+  myRole?: 'owner' | 'member' | null;
+  myStatus?: 'active' | 'pending' | null;
+}
+
+export interface GroupMember {
+  user_id: string;
+  name: string;
+  email: string;
+  role_in_team: 'owner' | 'member';
+  status: 'active' | 'pending';
+  joined_at: string;
 }
 
 export interface SafeUser {

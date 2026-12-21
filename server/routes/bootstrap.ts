@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../db';
 import { asyncHandler } from '../http';
 import { requireAuth } from '../middleware';
+import { getAllowedGroupIds } from '../permissions';
 
 export const bootstrapRoutes = Router();
 
@@ -11,19 +12,21 @@ bootstrapRoutes.get(
   asyncHandler(async (req, res) => {
     const user = req.authUser!;
     const isAdmin = user.role === 'admin';
+    const allowed = [...await getAllowedGroupIds(user.id)];
+    const scope = '(user_id = $1 or team_id = any($2::uuid[]))';
 
-    const reportQuery = isAdmin
-      ? `select id, title, category, severity, status, owner, initials, updated, description,
-                asset, cve, cvss, assignee_id, team_id, due_date, evidence, retest_status, sla_status
-         from reports order by id desc`
-      : `select id, title, category, severity, status, owner, initials, updated, description,
-                asset, cve, cvss, assignee_id, team_id, due_date, evidence, retest_status, sla_status
-         from reports where user_id = $1 order by id desc`;
-    const reports = (await pool.query(reportQuery, isAdmin ? [] : [user.id])).rows;
+    const reports = (await pool.query(
+      `select id, title, category, severity, status, owner, initials, updated, description,
+              asset, cve, cvss, assignee_id, team_id, due_date, evidence, retest_status, sla_status
+       from reports where ${scope} order by id desc`,
+      [user.id, allowed],
+    )).rows;
 
-    const priority = (await pool.query('select report_id from priorities')).rows.map(
-      (row: { report_id: string }) => row.report_id,
-    );
+    const priority = (await pool.query(
+      `select p.report_id from priorities p join reports r on r.id = p.report_id
+       where ${scope} order by p.report_id`,
+      [user.id, allowed],
+    )).rows.map((row: { report_id: string }) => row.report_id);
 
     const checkRows = (await pool.query(
       'select key, checked from checks where user_id = $1',
@@ -41,9 +44,14 @@ bootstrapRoutes.get(
       : [];
 
     const teams = (await pool.query(
-      `select t.id, t.name,
-              (select count(*)::int from users u where u.team_id = t.id) as members
-       from teams t order by t.name`,
+      `select t.id, t.name, t.visibility,
+              (select count(*)::int from team_members m where m.team_id = t.id and m.status = 'active') as members
+       from teams t
+       where t.visibility = 'open' or exists (
+         select 1 from team_members m where m.team_id = t.id and m.user_id = $1
+       )
+       order by t.name`,
+      [user.id],
     )).rows;
 
     res.json({ reports, priority, checks, users, teams, me: user });

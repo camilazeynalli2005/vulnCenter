@@ -6,13 +6,14 @@ import ChecklistPanel from './ChecklistPanel';
 import AuthPage from './AuthPage';
 import LandingPage from './LandingPage';
 import LegalPage from './LegalPage';
+import GroupsPage from './GroupsPage';
 import ProfilePage from './ProfilePage';
 import ResetPage from './ResetPage';
 import VerifyPage from './VerifyPage';
 import { checklistGroups, emptyHubData, scopeReports, type Report, type ReportStatus, type Severity } from './data';
 import { useAppDispatch, useAppSelector } from './hooks';
 import { PageHeading } from './ui';
-import { cyberGuardApi, setRole, useAddCommentMutation, useBulkUpdateMutation, useCreateReportMutation, useDeleteViewMutation, useGetActivityQuery, useGetCommentsQuery, useGetHubDataQuery, useGetMeQuery, useGetViewsQuery, useLogoutMutation, useRetestMutation, useSaveViewMutation, useSetCheckMutation, useSetUserTeamMutation, useCreateTeamMutation, useDeleteTeamMutation, useGetTeamsQuery, useTogglePriorityMutation, useToggleUserMutation, useUpdateReportDetailsMutation, useUpdateStatusMutation } from './store';
+import { cyberGuardApi, setRole, useAddCommentMutation, useBulkUpdateMutation, useCreateReportMutation, useDeleteViewMutation, useGetActivityQuery, useGetCommentsQuery, useGetGroupsQuery, useGetHubDataQuery, useGetMeQuery, useGetViewsQuery, useLogoutMutation, useRetestMutation, useSaveViewMutation, useSetCheckMutation, useSetUserTeamMutation, useCreateTeamMutation, useDeleteTeamMutation, useGetTeamsQuery, useTogglePriorityMutation, useToggleUserMutation, useUpdateReportDetailsMutation, useUpdateStatusMutation } from './store';
 
 type IconName = 'grid' | 'file' | 'check' | 'users' | 'switch' | 'menu' | 'bell' | 'chevron' | 'plus' | 'arrow' | 'shield' | 'alert' | 'activity' | 'search' | 'star' | 'lock' | 'send' | 'close' | 'mail' | 'terminal' | 'checkCircle' | 'logout';
 const iconMarkup: Record<IconName, string> = {
@@ -175,8 +176,7 @@ function DashboardPage() {
 
 function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [createReport] = useCreateReportMutation();
-  const { data: teamsData } = useGetTeamsQuery();
-  const role = useAppSelector(state => state.interface.role);
+  const { data: groupsData } = useGetGroupsQuery();
   const notify = useNotify();
   useEffect(() => {
     if (!open) return;
@@ -204,7 +204,7 @@ function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       cve: String(form.get('cve') ?? '').trim(),
       cvss: form.get('cvss') ? Number(form.get('cvss')) : null,
       dueDate: String(form.get('dueDate') ?? '').trim(),
-      teamId: String(form.get('teamId') ?? '') || null,
+      groupId: String(form.get('groupId') ?? '') || null,
     };
     try {
       await createReport(report).unwrap();
@@ -218,7 +218,7 @@ function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       <div className="form-row"><div><label className="field-label" htmlFor="reportCategory">Kateqoriya <span>*</span></label><select className="text-input" id="reportCategory" name="category" required><option value="XSS">XSS</option><option value="SQL Injection">SQL Injection</option><option value="Phishing">Phishing</option><option value="Access Control">Giriş nəzarəti</option><option value="Data Exposure">Məlumat sızması</option><option value="Malware">Zərərli proqram</option><option value="Other">Digər</option></select></div><div><label className="field-label" htmlFor="reportSeverity">Risk səviyyəsi <span>*</span></label><select className="text-input" id="reportSeverity" name="severity" required defaultValue="Orta"><option value="Kritik">Kritik</option><option value="Yüksək">Yüksək</option><option value="Orta">Orta</option><option value="Aşağı">Aşağı</option></select></div></div>
       <div className="form-row"><div><label className="field-label" htmlFor="reportAsset">Təsir edən sistem</label><input className="text-input" id="reportAsset" name="asset" maxLength={120} placeholder="Məsələn: api.example.com" /></div><div><label className="field-label" htmlFor="reportCve">CVE</label><input className="text-input" id="reportCve" name="cve" maxLength={40} placeholder="CVE-2026-0000" /></div></div>
       <div className="form-row"><div><label className="field-label" htmlFor="reportCvss">CVSS (0–10)</label><input className="text-input" id="reportCvss" name="cvss" type="number" min={0} max={10} step={0.1} placeholder="7.5" /></div><div><label className="field-label" htmlFor="reportDue">Son tarix</label><input className="text-input" id="reportDue" name="dueDate" type="date" /></div></div>
-      {role === 'admin' && <div className="form-row"><div><label className="field-label" htmlFor="reportTeam">Komanda</label><select className="text-input" id="reportTeam" name="teamId"><option value="">Komandasız</option>{(teamsData?.teams ?? []).map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></div></div>}
+      <div className="form-row"><div><label className="field-label" htmlFor="reportGroup">Qrup</label><select className="text-input" id="reportGroup" name="groupId"><option value="">Qrupsuz</option>{(groupsData?.groups ?? []).filter(group => group.myStatus !== 'pending').map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></div></div>
       <label className="field-label" htmlFor="reportDescription">Təsvir <span>*</span></label><textarea className="text-input text-area" id="reportDescription" name="description" rows={5} maxLength={1200} placeholder="Zəifliyin təsirini, təkrar yaradılma addımlarını və gözlənilən nəticəni izah edin. Şifrə və şəxsi məlumat əlavə etməyin." required />
       <div className="form-hint"><Icon name="lock" />Məxfi açarları, parolları və real istifadəçi məlumatlarını daxil etməyin.</div><div className="modal-actions"><button className="button button-quiet" type="button" onClick={onClose}>Ləğv et</button><button className="button button-primary" type="submit"><Icon name="send" />Hesabatı göndər</button></div>
     </form></section></div>;
@@ -244,7 +244,7 @@ function ReportDetailsContent({ report, onClose }: { report: Report; onClose: ()
   const [retest] = useRetestMutation();
   const [updateDetails] = useUpdateReportDetailsMutation();
   const { data: commentsData } = useGetCommentsQuery(report.id);
-  const { data: teamsData } = useGetTeamsQuery();
+  const { data: groupsData } = useGetGroupsQuery();
   const { data: hubData } = useGetHubDataQuery();
   const [comment, setComment] = useState('');
   const [evidence, setEvidence] = useState(report.evidence ?? '');
@@ -291,13 +291,13 @@ function ReportDetailsContent({ report, onClose }: { report: Report; onClose: ()
       <span>CVE: <strong>{report.cve || '—'}</strong></span>
       <span>CVSS: <strong>{report.cvss ?? '—'}</strong></span>
       <span>Son tarix: <strong>{report.dueDate || '—'}</strong></span>
-      <span>Komanda: <strong>{(teamsData?.teams ?? []).find(team => team.id === report.teamId)?.name || '—'}</strong></span>
+      <span>Komanda: <strong>{(groupsData?.groups ?? []).find(group => group.id === report.teamId)?.name || '—'}</strong></span>
       <span>Sorumlu: <strong>{(hubData?.users ?? []).find(user => user.id === report.assigneeId)?.name || '—'}</strong></span>
     </div>
     <div className="detail-description">{report.description || 'Təsvir əlavə edilməyib.'}</div>
     <div className="detail-id">{report.id} · {report.owner} · {report.updated}</div>
     {isAdmin && <div className="detail-actions">
-      <div className="form-row"><div><label className="field-label" htmlFor="detailTeam">Komanda</label><select className="text-input" id="detailTeam" value={teamId} onChange={event => setTeamId(event.currentTarget.value)}><option value="">Komandasız</option>{(teamsData?.teams ?? []).map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></div><div><label className="field-label" htmlFor="detailAssignee">Sorumlu</label><select className="text-input" id="detailAssignee" value={assigneeId} onChange={event => setAssigneeId(event.currentTarget.value)}><option value="">Təyin edilməyib</option>{(hubData?.users ?? []).map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></div></div>
+      <div className="form-row"><div><label className="field-label" htmlFor="detailTeam">Komanda</label><select className="text-input" id="detailTeam" value={teamId} onChange={event => setTeamId(event.currentTarget.value)}><option value="">Komandasız</option>{(groupsData?.groups ?? []).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></div><div><label className="field-label" htmlFor="detailAssignee">Sorumlu</label><select className="text-input" id="detailAssignee" value={assigneeId} onChange={event => setAssigneeId(event.currentTarget.value)}><option value="">Təyin edilməyib</option>{(hubData?.users ?? []).map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select></div></div>
       <label className="field-label" htmlFor="detailDue">SLA son tarixi</label><input className="text-input" id="detailDue" type="date" value={dueDate} onChange={event => setDueDate(event.currentTarget.value)} />
       <label className="field-label" htmlFor="evidence">Düzəltmə sübutu</label><textarea className="text-input text-area" id="evidence" rows={3} value={evidence} onChange={event => setEvidence(event.currentTarget.value)} placeholder="Necə düzəldildiyini qeyd edin" />
       <button className="button button-quiet" type="button" onClick={() => void saveDetails()}>Təyinatı saxla</button>
@@ -482,7 +482,7 @@ function AppShell() {
     dispatch(cyberGuardApi.util.resetApiState());
   };
 
-  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/checklist') ? 'Təhlükəsizlik siyahısı' : location.pathname.includes('/profile') ? 'Profil' : 'İcmal';
+  const section = location.pathname.includes('/reports') ? 'Hesabatlar' : location.pathname.includes('/users') ? 'İstifadəçilər' : location.pathname.includes('/checklist') ? 'Təhlükəsizlik siyahısı' : location.pathname.includes('/groups') ? 'Qruplar' : location.pathname.includes('/profile') ? 'Profil' : 'İcmal';
   const reportCount = scopeReports(data).length;
   const navLinkClass = ({ isActive }: { isActive: boolean }) => `nav-item${isActive ? ' active' : ''}`;
   return <NotificationContext.Provider value={notify}><div className={`app-shell min-h-screen ${menuOpen ? 'sidebar-open' : ''}`}>
@@ -492,6 +492,7 @@ function AppShell() {
         <NavLink to="/app/reports" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="file" /></span><span className="nav-label">Hesabatlar</span><span className="nav-count">{formatCount(reportCount)}</span></NavLink>
         <NavLink to="/app/checklist" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="check" /></span><span className="nav-label">Təhlükəsizlik siyahısı</span></NavLink>
         {role === 'admin' && <NavLink to="/app/users" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">İstifadəçilər</span></NavLink>}
+        <NavLink to="/app/groups" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">Qruplar</span></NavLink>
         <NavLink to="/app/profile" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="users" /></span><span className="nav-label">Profil</span></NavLink>
         {role === 'admin' && <NavLink to="/app/audit" className={navLinkClass} onClick={() => setMenuOpen(false)}><span className="nav-icon"><Icon name="activity" /></span><span className="nav-label">Audit qeydləri</span></NavLink>}
       </nav>
@@ -528,6 +529,7 @@ export default function App() {
         <Route path="users" element={<AdminOnlyUsers />} />
         <Route path="checklist" element={<ChecklistPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="groups" element={<GroupsPage />} />
         <Route path="audit" element={<AdminOnlyAudit />} />
       </Route>
     </Route>

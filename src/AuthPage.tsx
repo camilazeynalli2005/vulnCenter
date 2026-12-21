@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import PasswordInput from './PasswordInput';
 import { useForgotPasswordMutation, useGetMeQuery, useLoginMutation, useMfaVerifyMutation, useRegisterMutation } from './store';
 
 function errorMessage(error: unknown): string {
@@ -97,7 +98,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <label className="field-label" htmlFor="authEmail">E-poçt <span>*</span></label>
           <input className="text-input" id="authEmail" name="email" type="email" autoComplete="email" maxLength={120} placeholder="ad@cyberguard.local" required />
           <label className="field-label" htmlFor="authPassword">Şifrə <span>*</span></label>
-          <input className="text-input" id="authPassword" name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 12 : 1} placeholder="••••••••" required />
+          <PasswordInput id="authPassword" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 12 : 1} placeholder="••••••••" required />
           {mode === 'register' && <div className="auth-hint">Ən az 12 simvol, böyük və kiçik hərf, rəqəm və xüsusi simvol.</div>}
         </>}
         {error && <div className="auth-error" role="alert">{error}</div>}
