@@ -14,7 +14,9 @@ export interface AccessReport {
 
 export function canAccessReport(user: AccessUser, report: AccessReport, allowedGroupIds: Set<string>): boolean {
   if (report.user_id === user.id) return true;
-  return Boolean(report.team_id && allowedGroupIds.has(report.team_id));
+  // Qrupsuz hesabatlar açıq bildirim sayılır — hər kəs görə bilər.
+  if (!report.team_id) return true;
+  return allowedGroupIds.has(report.team_id);
 }
 
 export async function getAllowedGroupIds(userId: string): Promise<Set<string>> {

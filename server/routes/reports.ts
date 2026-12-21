@@ -28,7 +28,7 @@ reportRoutes.get(
     const user = req.authUser!;
     const allowed = [...await getAllowedGroupIds(user.id)];
     const team = typeof req.query.team === 'string' && req.query.team ? req.query.team : null;
-    const conditions = ['(user_id = $1 or team_id = any($2::uuid[]))'];
+    const conditions = ['(team_id is null or user_id = $1 or team_id = any($2::uuid[]))'];
     const values: unknown[] = [user.id, allowed];
     if (team) { values.push(team); conditions.push(`team_id = $${values.length}`); }
     const { rows } = await pool.query(`select ${REPORT_COLUMNS} from reports where ${conditions.join(' and ')} order by id desc`, values);

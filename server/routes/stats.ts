@@ -14,9 +14,9 @@ statsRoutes.get(
   asyncHandler(async (req, res) => {
     const user = req.authUser!;
     const allowed = [...await getAllowedGroupIds(user.id)];
-    const reportScope = ' and (user_id = $1 or team_id = any($2::uuid[]))';
+    const reportScope = ' and (team_id is null or user_id = $1 or team_id = any($2::uuid[]))';
     // status_history ve reports tablolarının ikisinde de user_id var: join'de r. ile nitelemek gerekir.
-    const mttrScope = ' and (r.user_id = $1 or r.team_id = any($2::uuid[]))';
+    const mttrScope = ' and (r.team_id is null or r.user_id = $1 or r.team_id = any($2::uuid[]))';
     const params: unknown[] = [user.id, allowed];
     const { rows } = await pool.query(
       `select date_trunc('day', created_at)::date as day, count(*)::int as count

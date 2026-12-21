@@ -13,7 +13,7 @@ bootstrapRoutes.get(
     const user = req.authUser!;
     const isAdmin = user.role === 'admin';
     const allowed = [...await getAllowedGroupIds(user.id)];
-    const scope = '(user_id = $1 or team_id = any($2::uuid[]))';
+    const scope = '(team_id is null or user_id = $1 or team_id = any($2::uuid[]))';
 
     const reports = (await pool.query(
       `select id, title, category, severity, status, owner, initials, updated, description,

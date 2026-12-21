@@ -15,6 +15,10 @@ describe('report access', () => {
     expect(canAccessReport(user, { id: 'r1', user_id: 'user-1' }, new Set())).toBe(true);
   });
 
+  it('allows everyone to see group-less reports', () => {
+    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: null }, new Set())).toBe(true);
+  });
+
   it('allows a member of the report group', () => {
     expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'team-1' }, groups)).toBe(true);
   });
@@ -25,6 +29,6 @@ describe('report access', () => {
 
   it('denies a user without group access', () => {
     expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'team-1' }, new Set(['team-2']))).toBe(false);
-    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9' }, new Set())).toBe(false);
+    expect(canAccessReport(user, { id: 'r1', user_id: 'user-9', team_id: 'team-3' }, new Set())).toBe(false);
   });
 });

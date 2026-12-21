@@ -23,7 +23,7 @@ function reportFilter(req: Request) {
 async function fetchReports(req: Request) {
   const filters = reportFilter(req);
   const allowed = [...await getAllowedGroupIds(req.authUser!.id)];
-  const conditions = ['(r.user_id = $1 or r.team_id = any($2::uuid[]))'];
+  const conditions = ['(r.team_id is null or r.user_id = $1 or r.team_id = any($2::uuid[]))'];
   const values: unknown[] = [req.authUser!.id, allowed];
   if (filters.severity) { values.push(filters.severity); conditions.push(`r.severity = $${values.length}`); }
   if (filters.status) { values.push(filters.status); conditions.push(`r.status = $${values.length}`); }
